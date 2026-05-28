@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>GameKelas — Cipta Game Interaktif Dalam Kelas</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+/* ══ RESET & ROOT ══ */
+:root{
+  --bg:#0E0B1F;--surf:#16122E;--surf2:#1E1A3A;--surf3:#2A2550;
+  --ink:#F4F0FF;--ink2:#C8C0F0;--ink3:#8B80C8;--ink4:#554D88;
+  --yellow:#FFD700;--yellow2:#FFA500;--green:#00E676;--green2:#00BFA5;
+  --pink:#FF4DA6;--pink2:#FF80C8;--blue:#3D9EFF;--blue2:#80C4FF;
+  --purple:#A855F7;--purple2:#D8B4FE;--red:#FF5252;--orange:#FF9500;
+  --r:16px;--rsm:10px;--rxs:6px;
+  --sh:0 4px 24px rgba(0,0,0,.35);--sh2:0 8px 40px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+input,select,textarea,button{font-family:inherit}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--surf3);border-radius:4px}
+
+/* ══ BG STARS ══ */
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(168,85,247,.15) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(61,158,255,.12) 0%,transparent 50%);pointer-events:none;z-index:0}
+
+/* ══ SPLASH ══ */
+.splash{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s,visibility .5s}
+.splash.out{opacity:0;visibility:hidden;pointer-events:none}
+.sp-icon{font-size:60px;margin-bottom:1rem;animation:bounce 1s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.08)}}
+.sp-title{font-family:'Fredoka One',cursive;font-size:42px;color:var(--yellow);letter-spacing:1px;margin-bottom:.3rem;text-shadow:0 0 30px rgba(255,215,0,.4)}
+.sp-sub{font-size:14px;color:var(--ink3);margin-bottom:2rem}
+.sp-bar-wrap{width:200px;height:6px;background:var(--surf2);border-radius:99px;overflow:hidden}
+.sp-bar{height:100%;background:linear-gradient(90deg,var(--yellow),var(--pink));border-radius:99px;animation:load 1.4s ease forwards}
+@keyframes load{from{width:0}to{width:100%}}
+
+/* ══ TOPBAR ══ */
+.top{position:sticky;top:0;z-index:300;background:rgba(14,11,31,.92);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.06);padding:.55rem 1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:nowrap}
+.t-logo{font-family:'Fredoka One',cursive;font-size:20px;color:var(--yellow);letter-spacing:.5px;flex-shrink:0;text-shadow:0 0 16px rgba(255,215,0,.35)}
+.t-logo em{color:var(--pink);font-style:normal}
+.tdiv{width:1px;height:18px;background:rgba(255,255,255,.1);flex-shrink:0}
+.tbtn{display:flex;align-items:center;gap:.3rem;padding:5px 10px;border-radius:var(--rsm);border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--ink2);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;transition:.15s;flex-shrink:0}
+.tbtn:hover{background:var(--surf2);border-color:rgba(255,255,255,.2)}
+.tbtn.prim{background:var(--yellow);color:#1a1400;border-color:transparent;box-shadow:0 2px 12px rgba(255,215,0,.35)}
+.tbtn.prim:hover{background:#FFE040}
+.tbtn svg{width:13px;height:13px}
+.tsep{margin-left:auto}
+.t-score-live{display:flex;align-items:center;gap:.35rem;font-size:11px;font-weight:700;color:var(--yellow);background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.25);padding:4px 10px;border-radius:99px;flex-shrink:0}
+.tdot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.5s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ══ MAIN LAYOUT ══ */
+.app{position:relative;z-index:1}
+.main{padding:1rem;max-width:1100px;margin:0 auto}
+
+/* ══ SCREEN PAGES ══ */
+.screen{display:none;animation:fadein .25s ease}
+.screen.on{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ══ HOME SCREEN ══ */
+.home-hero{text-align:center;padding:2rem 1rem 1.5rem}
+.hero-badge{display:inline-flex;align-items:center;gap:.4rem;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--yellow);background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.25);padding:.3rem .85rem;border-radius:99px;margin-bottom:1rem}
+.hero-title{font-family:'Fredoka One',cursive;font-size:clamp(28px,6vw,52px);color:var(--ink);letter-spacing:.5px;line-height:1.15;margin-bottom:.6rem}
+.hero-title .hl{color:var(--yellow);text-shadow:0 0 24px rgba(255,215,0,.35)}
+.hero-title .hl2{color:var(--pink);text-shadow:0 0 24px rgba(255,77,166,.35)}
+.hero-sub{font-size:15px;color:var(--ink3);max-width:480px;margin:0 auto 2rem;line-height:1.6}
+.hero-btns{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.5rem}
+.hbtn{display:flex;align-items:center;gap:.5rem;padding:.75rem 1.5rem;border-radius:var(--r);border:none;font-size:14px;font-weight:800;cursor:pointer;transition:.18s;font-family:inherit;letter-spacing:-.2px}
+.hbtn.main{background:var(--yellow);color:#1a1400;box-shadow:0 4px 20px rgba(255,215,0,.4)}
+.hbtn.main:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(255,215,0,.5)}
+.hbtn.sec{background:var(--surf2);color:var(--ink2);border:1px solid rgba(255,255,255,.1)}
+.hbtn.sec:hover{background:var(--surf3);transform:translateY(-1px)}
+
+/* Feature pills */
+.feat-strip{display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap;margin-bottom:2rem}
+.fpill{display:flex;align-items:center;gap:.35rem;font-size:12px;font-weight:700;padding:.35rem .9rem;border-radius:99px;background:var(--surf2);border:1px solid rgba(255,255,255,.07);color:var(--ink2)}
+.fpill .fi{font-size:14px}
+
+/* Game type cards */
+.game-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem;margin-bottom:1.5rem}
+.gtype-card{background:var(--surf);border:1.5px solid rgba(255,255,255,.07);border-radius:var(--r);padding:1.1rem;cursor:pointer;transition:.2s;text-align:center;position:relative;overflow:hidden}
+.gtype-card::before{content:'';position:absolute;inset:0;opacity:0;transition:.2s;border-radius:var(--r)}
+.gtype-card:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-color:rgba(255,255,255,.18)}
+.gtype-card.blue-glow::before{background:radial-gradient(ellipse at 50% 0%,rgba(61,158,255,.12),transparent 70%)}
+.gtype-card.yellow-glow::before{background:radial-gradient(ellipse at 50% 0%,rgba(255,215,0,.1),transparent 70%)}
+.gtype-card.pink-glow::before{background:radial-gradient(ellipse at 50% 0%,rgba(255,77,166,.1),transparent 70%)}
+.gtype-card.green-glow::before{background:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.1),transparent 70%)}
+.gtype-card.purple-glow::before{background:radial-gradient(ellipse at 50% 0%,rgba(168,85,247,.1),transparent 70%)}
+.gtype-card:hover::before{opacity:1}
+.gtype-icon{font-size:36px;margin-bottom:.5rem;display:block;line-height:1}
+.gtype-name{font-family:'Fredoka One',cursive;font-size:16px;color:var(--ink);margin-bottom:.25rem}
+.gtype-desc{font-size:11px;color:var(--ink3);line-height:1.5}
+.gtype-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;margin-top:.4rem}
+.hot{background:rgba(255,82,82,.2);color:#FF8A80}.new{background:rgba(0,230,118,.2);color:#69F0AE}.fav{background:rgba(255,215,0,.2);color:#FFD740}
+
+/* ══ BUILDER SCREEN ══ */
+.builder-wrap{display:grid;grid-template-columns:1fr 360px;gap:.85rem;align-items:start}
+.build-panel{background:var(--surf);border:1px solid rgba(255,255,255,.07);border-radius:var(--r);padding:1.1rem;box-shadow:var(--sh)}
+.bp-title{font-family:'Fredoka One',cursive;font-size:18px;color:var(--yellow);margin-bottom:.9rem;display:flex;align-items:center;gap:.4rem}
+.bp-title .ic{font-size:20px}
+.section-lbl{font-size:9.5px;font-weight:800;color:var(--ink4);text-transform:uppercase;letter-spacing:.09em;margin-bottom:.4rem;display:block}
+.inp{width:100%;padding:9px 12px;border-radius:var(--rsm);border:1.5px solid rgba(255,255,255,.09);background:var(--surf2);color:var(--ink);font-size:13px;outline:none;transition:.15s;font-family:inherit;margin-bottom:.5rem}
+.inp:focus{border-color:var(--yellow);background:var(--surf3);box-shadow:0 0 0 3px rgba(255,215,0,.12)}
+.inp::placeholder{color:var(--ink4)}
+.sel{padding:9px 12px;border-radius:var(--rsm);border:1.5px solid rgba(255,255,255,.09);background:var(--surf2);color:var(--ink);font-size:13px;outline:none;cursor:pointer;width:100%;margin-bottom:.5rem;font-family:inherit}
+.sel option{background:var(--surf)}
+.build-btn{width:100%;padding:12px;border-radius:var(--rsm);border:none;font-size:14px;font-weight:800;cursor:pointer;transition:.18s;font-family:inherit;letter-spacing:-.2px;display:flex;align-items:center;justify-content:center;gap:.5rem}
+.build-btn.main{background:var(--yellow);color:#1a1400;box-shadow:0 3px 16px rgba(255,215,0,.35)}
+.build-btn.main:hover{background:#FFE040;transform:translateY(-1px)}
+.build-btn.sec{background:var(--surf2);color:var(--ink2);border:1px solid rgba(255,255,255,.1);margin-top:.4rem}
+.build-btn.sec:hover{background:var(--surf3)}
+
+/* Q/A builder */
+.qa-list{display:flex;flex-direction:column;gap:.5rem;margin-bottom:.65rem;max-height:320px;overflow-y:auto}
+.qa-item{background:var(--surf2);border:1.5px solid rgba(255,255,255,.07);border-radius:var(--rsm);padding:.7rem .8rem;position:relative}
+.qa-num{font-size:9px;font-weight:800;color:var(--ink4);text-transform:uppercase;margin-bottom:.35rem}
+.qa-q{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:.3rem}
+.qa-opts{display:grid;grid-template-columns:1fr 1fr;gap:.25rem}
+.qa-opt{font-size:11.5px;padding:.25rem .5rem;border-radius:var(--rxs);background:var(--surf3);color:var(--ink2)}
+.qa-opt.correct{background:rgba(0,230,118,.15);color:var(--green);font-weight:700}
+.qa-del{position:absolute;top:.5rem;right:.6rem;background:none;border:none;color:var(--ink4);cursor:pointer;font-size:14px;padding:2px}
+.qa-del:hover{color:var(--red)}
+.add-q-area{background:var(--surf2);border:1.5px dashed rgba(255,255,255,.12);border-radius:var(--rsm);padding:.85rem}
+.answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-bottom:.5rem}
+.ans-inp{display:flex;align-items:center;gap:.4rem}
+.ans-radio{width:14px;height:14px;accent-color:var(--green);flex-shrink:0;cursor:pointer}
+.ans-inp .inp{margin:0;flex:1}
+.ans-lbl{font-size:10px;font-weight:700;color:var(--ink3);width:16px;flex-shrink:0;text-align:center}
+
+/* Preview panel */
+.preview-panel{position:sticky;top:80px}
+.preview-device{background:var(--surf2);border:2px solid rgba(255,255,255,.1);border-radius:24px;padding:1.25rem;min-height:420px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:var(--sh2)}
+.preview-game-title{font-family:'Fredoka One',cursive;font-size:20px;color:var(--yellow);margin-bottom:.4rem}
+.preview-sub{font-size:11px;color:var(--ink3);margin-bottom:1rem}
+.preview-q-box{background:var(--surf3);border-radius:var(--r);padding:1rem;margin-bottom:.85rem;width:100%}
+.preview-q{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:.1rem}
+.preview-q-num{font-size:10px;color:var(--ink4);margin-bottom:.5rem}
+.preview-opts{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+.prev-opt{padding:.6rem .4rem;border-radius:var(--rsm);font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid rgba(255,255,255,.1);background:var(--surf2);color:var(--ink);transition:.15s}
+.prev-opt:hover,.prev-opt.on{background:var(--yellow);color:#1a1400;border-color:transparent}
+.prev-opt.wrong{background:rgba(255,82,82,.2);border-color:var(--red);color:var(--red)}
+.preview-timer{font-family:'Fredoka One',cursive;font-size:32px;color:var(--yellow);margin:.5rem 0}
+.score-bar{background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.25);border-radius:var(--rsm);padding:.45rem .75rem;font-size:13px;font-weight:800;color:var(--green);width:100%;text-align:center}
+.empty-preview{font-size:13px;color:var(--ink4);padding:2rem 0}
+
+/* ══ PLAY SCREEN ══ */
+.play-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem}
+.play-title{font-family:'Fredoka One',cursive;font-size:22px;color:var(--yellow)}
+.play-stats{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.play-stat{display:flex;align-items:center;gap:.3rem;font-size:13px;font-weight:700;padding:.3rem .7rem;border-radius:99px;background:var(--surf2)}
+.play-stat.timer-stat{color:var(--yellow);background:rgba(255,215,0,.1)}
+.play-stat.score-stat{color:var(--green);background:rgba(0,230,118,.1)}
+.play-stat.q-stat{color:var(--blue);background:rgba(61,158,255,.1)}
+.q-card{background:var(--surf);border:1.5px solid rgba(255,255,255,.09);border-radius:var(--r);padding:1.5rem;margin-bottom:1rem;text-align:center;box-shadow:var(--sh)}
+.q-card-num{font-size:11px;font-weight:700;color:var(--ink4);margin-bottom:.6rem}
+.q-card-q{font-size:clamp(16px,3vw,24px);font-weight:800;color:var(--ink);line-height:1.4;margin-bottom:1rem}
+.q-img{max-width:100%;max-height:140px;border-radius:var(--rsm);margin-bottom:.75rem;object-fit:contain}
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;max-width:600px;margin:0 auto}
+.opt-btn{padding:1rem .75rem;border-radius:var(--r);border:2px solid rgba(255,255,255,.1);background:var(--surf2);color:var(--ink);font-size:14px;font-weight:800;cursor:pointer;transition:.18s;font-family:inherit;display:flex;align-items:center;gap:.5rem;justify-content:center;position:relative;overflow:hidden}
+.opt-btn::before{content:'';position:absolute;inset:0;opacity:0;transition:.15s}
+.opt-btn:hover:not(.disabled){transform:translateY(-2px);border-color:rgba(255,215,0,.5);box-shadow:0 4px 16px rgba(255,215,0,.2)}
+.opt-btn:hover:not(.disabled)::before{background:rgba(255,215,0,.05);opacity:1}
+.opt-btn.correct{background:rgba(0,230,118,.15);border-color:var(--green);color:var(--green);animation:pop .4s ease}
+.opt-btn.wrong{background:rgba(255,82,82,.15);border-color:var(--red);color:var(--red);animation:shake .4s ease}
+.opt-btn.reveal{background:rgba(0,230,118,.1);border-color:rgba(0,230,118,.3)}
+.opt-btn.disabled{cursor:not-allowed}
+.opt-lbl{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.feedback-bar{text-align:center;padding:.75rem;border-radius:var(--rsm);margin-bottom:.75rem;font-size:15px;font-weight:800;animation:fadein .2s ease;display:none}
+.feedback-bar.show{display:block}
+.feedback-bar.good{background:rgba(0,230,118,.15);color:var(--green)}
+.feedback-bar.bad{background:rgba(255,82,82,.15);color:var(--red)}
+.prog-track{height:6px;background:var(--surf2);border-radius:99px;overflow:hidden;margin-bottom:1.2rem}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:99px;transition:width .5s ease}
+.next-btn{width:100%;max-width:300px;margin:0 auto;display:flex;padding:13px;border-radius:var(--rsm);background:var(--blue);color:#fff;font-size:15px;font-weight:800;cursor:pointer;border:none;justify-content:center;align-items:center;gap:.4rem;transition:.18s;font-family:inherit}
+.next-btn:hover{background:var(--blue2);transform:translateY(-1px)}
+
+/* ══ SCOREBOARD SCREEN ══ */
+.scoreboard-wrap{max-width:600px;margin:0 auto;padding:1rem}
+.sb-title{font-family:'Fredoka One',cursive;font-size:32px;color:var(--yellow);text-align:center;margin-bottom:.3rem}
+.sb-game-name{font-size:13px;color:var(--ink3);text-align:center;margin-bottom:1.5rem}
+.sb-list{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1.5rem}
+.sb-row{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;border-radius:var(--r);border:1.5px solid rgba(255,255,255,.07);background:var(--surf);transition:.15s}
+.sb-row.me{background:rgba(255,215,0,.07);border-color:rgba(255,215,0,.3)}
+.sb-pos{font-family:'Fredoka One',cursive;font-size:20px;min-width:32px;text-align:center}
+.sb-pos.g{color:var(--yellow)}.sb-pos.s{color:#C0C0C0}.sb-pos.b{color:#CD7F32}
+.sb-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sb-name{font-size:14px;font-weight:800;color:var(--ink);flex:1}
+.sb-pts{font-family:'Fredoka One',cursive;font-size:20px;color:var(--yellow)}
+.sb-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(0,230,118,.15);color:var(--green)}
+.sb-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.sb-act-btn{flex:1;min-width:120px;padding:11px;border-radius:var(--rsm);border:none;font-size:13.5px;font-weight:800;cursor:pointer;transition:.18s;font-family:inherit}
+.sb-act-btn.main{background:var(--yellow);color:#1a1400}
+.sb-act-btn.main:hover{background:#FFE040}
+.sb-act-btn.sec{background:var(--surf2);color:var(--ink2);border:1px solid rgba(255,255,255,.1)}
+.sb-act-btn.sec:hover{background:var(--surf3)}
+
+/* ══ MY GAMES SCREEN ══ */
+.my-games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.75rem}
+.mg-card{background:var(--surf);border:1.5px solid rgba(255,255,255,.07);border-radius:var(--r);overflow:hidden;transition:.2s;cursor:pointer}
+.mg-card:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-color:rgba(255,255,255,.18)}
+.mg-card-top{height:80px;display:flex;align-items:center;justify-content:center;font-size:40px;position:relative}
+.mg-card-body{padding:.85rem}
+.mg-game-name{font-family:'Fredoka One',cursive;font-size:16px;color:var(--ink);margin-bottom:.2rem}
+.mg-meta{font-size:11px;color:var(--ink3);margin-bottom:.6rem;display:flex;gap:.5rem;flex-wrap:wrap}
+.mg-meta span{background:var(--surf2);padding:2px 7px;border-radius:99px}
+.mg-actions{display:flex;gap:.4rem}
+.mg-btn{flex:1;padding:7px;border-radius:var(--rsm);border:none;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;transition:.14s}
+.mg-btn.play{background:var(--yellow);color:#1a1400}
+.mg-btn.play:hover{background:#FFE040}
+.mg-btn.edit{background:var(--surf2);color:var(--ink2);border:1px solid rgba(255,255,255,.1)}
+.mg-btn.edit:hover{background:var(--surf3)}
+.mg-btn.del{background:rgba(255,82,82,.1);color:var(--red);border:1px solid rgba(255,82,82,.2)}
+
+/* Player input */
+.player-setup{max-width:480px;margin:0 auto;padding:1rem}
+.ps-title{font-family:'Fredoka One',cursive;font-size:28px;color:var(--yellow);text-align:center;margin-bottom:.4rem}
+.ps-sub{font-size:13px;color:var(--ink3);text-align:center;margin-bottom:1.25rem}
+.ps-player-list{display:flex;flex-direction:column;gap:.4rem;margin-bottom:.75rem}
+.ps-player{display:flex;align-items:center;gap:.5rem;background:var(--surf2);border-radius:var(--rsm);padding:.5rem .75rem}
+.ps-avatar{font-size:20px;flex-shrink:0}
+.ps-name{font-size:13px;font-weight:700;color:var(--ink);flex:1}
+.ps-del{background:none;border:none;color:var(--ink4);cursor:pointer;font-size:14px;flex-shrink:0}
+.ps-del:hover{color:var(--red)}
+.ps-add-row{display:flex;gap:.4rem;margin-bottom:1rem}
+.ps-add-row .inp{margin:0;flex:1}
+.ps-add-btn{padding:9px 14px;border-radius:var(--rsm);background:var(--surf2);border:1.5px solid rgba(255,255,255,.1);color:var(--ink2);font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:.14s}
+.ps-add-btn:hover{background:var(--surf3)}
+.ps-start{width:100%;padding:13px;border-radius:var(--rsm);background:var(--green);color:#003322;font-size:15px;font-weight:800;cursor:pointer;border:none;transition:.18s;font-family:inherit;box-shadow:0 3px 16px rgba(0,230,118,.3)}
+.ps-start:hover{background:var(--green2);transform:translateY(-1px)}
+
+/* ══ MODAL ══ */
+.mbg{display:none;position:fixed;inset:0;background:rgba(5,3,16,.7);z-index:900;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
+.mbg.open{display:flex}
+.msheet{background:var(--surf);border-radius:22px 22px 0 0;width:100%;max-width:520px;padding:1.25rem 1.25rem 2.25rem;max-height:92vh;overflow-y:auto;animation:shup .28s cubic-bezier(.34,1.56,.64,1)}
+@keyframes shup{from{transform:translateY(100%)}to{transform:none}}
+.mpill{width:36px;height:4px;background:var(--surf2);border-radius:99px;margin:0 auto .9rem}
+.mt{font-family:'Fredoka One',cursive;font-size:22px;color:var(--yellow);margin-bottom:.9rem}
+.mbtns{display:flex;gap:.5rem;margin-top:1rem}
+.mbtn{flex:1;padding:11px;border-radius:var(--rsm);border:none;font-size:13px;font-weight:800;cursor:pointer;transition:.15s;font-family:inherit}
+.mbtn.ok{background:var(--yellow);color:#1a1400}
+.mbtn.cc{background:var(--surf2);color:var(--ink2);border:1px solid rgba(255,255,255,.1)}
+
+/* ══ MOBILE NAV ══ */
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:400;background:rgba(22,18,46,.97);backdrop-filter:blur(12px);border-top:1px solid rgba(255,255,255,.07);padding:.3rem .4rem calc(.3rem + env(safe-area-inset-bottom));gap:.1rem}
+.mn-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.35rem .2rem;border:none;background:transparent;cursor:pointer;border-radius:var(--rsm);transition:.14s;font-family:inherit}
+.mn-btn.on{background:rgba(255,215,0,.1)}.mn-btn svg{width:19px;height:19px;color:var(--ink4)}.mn-btn.on svg{color:var(--yellow)}
+.mn-lbl{font-size:9px;font-weight:800;color:var(--ink4);letter-spacing:.03em}.mn-btn.on .mn-lbl{color:var(--yellow)}
+
+/* ══ SPINNER GAME ══ */
+.spinner-wrap{display:flex;flex-direction:column;align-items:center;padding:1rem 0}
+.spinner-canvas{position:relative;width:260px;height:260px;margin:0 auto 1.25rem}
+.spinner-canvas canvas{border-radius:50%;box-shadow:0 0 40px rgba(255,215,0,.25)}
+.spinner-needle{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:28px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+.spin-btn{padding:13px 2rem;border-radius:var(--r);background:var(--yellow);color:#1a1400;font-size:16px;font-weight:800;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(255,215,0,.4);transition:.18s;font-family:inherit;margin-bottom:.75rem}
+.spin-btn:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(255,215,0,.5)}
+.spinner-result{font-family:'Fredoka One',cursive;font-size:22px;color:var(--yellow);text-align:center;min-height:34px;margin-bottom:.75rem}
+.spin-history{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;max-width:400px}
+.spin-chip{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surf2);border:1px solid rgba(255,255,255,.1);color:var(--ink2)}
+
+/* ══ BOMB GAME ══ */
+.bomb-wrap{text-align:center;padding:1rem 0;max-width:500px;margin:0 auto}
+.bomb-icon{font-size:80px;margin-bottom:.5rem;transition:transform .1s;animation:bombtick 1s ease-in-out infinite}
+@keyframes bombtick{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.08) rotate(3deg)}}
+.bomb-icon.urgent{animation:bomburgent .3s ease-in-out infinite}
+@keyframes bomburgent{0%,100%{transform:scale(1) rotate(-5deg)}50%{transform:scale(1.12) rotate(5deg)}}
+.bomb-timer{font-family:'Fredoka One',cursive;font-size:56px;color:var(--yellow);line-height:1;margin-bottom:.5rem;text-shadow:0 0 30px rgba(255,215,0,.4)}
+.bomb-timer.danger{color:var(--red);text-shadow:0 0 30px rgba(255,82,82,.5);animation:bomburgent .3s ease-in-out infinite}
+.bomb-fuse{width:200px;height:12px;background:var(--surf2);border-radius:99px;overflow:hidden;margin:0 auto .85rem}
+.bomb-fuse-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--yellow),var(--red));border-radius:99px;transition:width .3s linear}
+
+/* ══ RANKING GAME ══ */
+.rank-items{display:flex;flex-direction:column;gap:.5rem;margin:1rem 0;max-width:480px;margin:1rem auto}
+.rank-item{display:flex;align-items:center;gap:.75rem;background:var(--surf2);border:1.5px solid rgba(255,255,255,.1);border-radius:var(--rsm);padding:.75rem 1rem;cursor:grab;user-select:none;transition:.15s}
+.rank-item:active{cursor:grabbing;opacity:.8}
+.rank-item.dragging{opacity:.5;transform:scale(1.03)}
+.rank-item.over{border-color:var(--yellow);background:rgba(255,215,0,.08)}
+.rank-handle{font-size:18px;color:var(--ink4)}
+.rank-num{font-family:'Fredoka One',cursive;font-size:20px;color:var(--yellow);min-width:28px}
+.rank-txt{font-size:14px;font-weight:700;color:var(--ink);flex:1}
+.rank-check-btn{width:100%;max-width:480px;margin:0 auto;display:flex;padding:12px;border-radius:var(--rsm);background:var(--blue);color:#fff;font-size:14px;font-weight:800;cursor:pointer;border:none;justify-content:center;font-family:inherit;transition:.15s}
+.rank-check-btn:hover{background:var(--blue2)}
+
+/* ══ MEMORY MATCH ══ */
+.memory-grid{display:grid;gap:.45rem;margin:1rem auto;max-width:480px}
+.mem-card{aspect-ratio:1;border-radius:var(--rsm);cursor:pointer;position:relative;transition:transform .3s;transform-style:preserve-3d}
+.mem-card.flipped{transform:rotateY(180deg)}
+.mem-card.matched{opacity:.6;pointer-events:none}
+.mem-front,.mem-back{position:absolute;inset:0;border-radius:var(--rsm);backface-visibility:hidden;display:flex;align-items:center;justify-content:center;font-size:1.8em}
+.mem-back{background:linear-gradient(135deg,var(--purple),var(--blue));color:rgba(255,255,255,.4);font-size:1.4em}
+.mem-front{background:var(--surf2);border:1.5px solid rgba(255,255,255,.1);transform:rotateY(180deg);font-size:1.6em}
+.mem-stats{display:flex;gap:.75rem;justify-content:center;margin-bottom:.75rem;flex-wrap:wrap}
+.mem-stat{font-size:13px;font-weight:700;padding:.3rem .8rem;border-radius:99px;background:var(--surf2)}
+
+/* ══ SPEED TYPE ══ */
+.speedtype-wrap{max-width:500px;margin:0 auto;text-align:center;padding:.5rem 0}
+.st-word{font-family:'Fredoka One',cursive;font-size:clamp(28px,6vw,52px);color:var(--yellow);letter-spacing:2px;margin-bottom:.75rem;text-shadow:0 0 24px rgba(255,215,0,.3);min-height:60px}
+.st-inp{width:100%;padding:14px 16px;border-radius:var(--rsm);border:2.5px solid rgba(255,255,255,.12);background:var(--surf2);color:var(--ink);font-size:20px;font-weight:700;outline:none;text-align:center;transition:.15s;margin-bottom:.6rem;font-family:inherit;letter-spacing:2px}
+.st-inp:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,215,0,.15)}
+.st-inp.correct{border-color:var(--green);background:rgba(0,230,118,.08);animation:pop .3s ease}
+.st-inp.wrong{border-color:var(--red);background:rgba(255,82,82,.08);animation:shake .3s ease}
+.st-streak{font-size:13px;font-weight:700;color:var(--orange);margin-bottom:.5rem}
+.st-progress-dots{display:flex;gap:.3rem;justify-content:center;flex-wrap:wrap;margin-bottom:.75rem}
+.st-dot{width:12px;height:12px;border-radius:50%;background:var(--surf2);border:1px solid rgba(255,255,255,.12);transition:.2s}
+.st-dot.done{background:var(--green)}.st-dot.cur{background:var(--yellow)}
+
+/* ══ EMOJI TEKA ══ */
+.emoji-display{font-size:clamp(40px,10vw,72px);text-align:center;margin:1rem 0;letter-spacing:8px;min-height:80px;line-height:1.3}
+.emoji-hint{font-size:12px;color:var(--ink3);text-align:center;margin-bottom:.75rem}
+
+/* ══ SNAP GAME ══ */
+.snap-stream{display:flex;align-items:center;justify-content:center;min-height:160px;margin:1rem 0}
+.snap-item{font-size:clamp(32px,8vw,64px);text-align:center;animation:snapshow .4s ease;letter-spacing:4px}
+@keyframes snapshow{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+.snap-btn{width:100%;max-width:320px;margin:0 auto;display:block;padding:20px;border-radius:var(--r);background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;font-family:'Fredoka One',cursive;font-size:22px;border:none;cursor:pointer;box-shadow:0 4px 24px rgba(168,85,247,.4);transition:.12s;letter-spacing:1px}
+.snap-btn:active{transform:scale(.96)}
+.snap-target{font-size:13px;font-weight:700;color:var(--ink3);text-align:center;margin-bottom:.75rem}
+
+/* ══ POLL GAME ══ */
+.poll-options{display:flex;flex-direction:column;gap:.6rem;margin:1rem 0;max-width:500px;margin:1rem auto}
+.poll-opt{display:flex;align-items:center;gap:.75rem;background:var(--surf2);border:1.5px solid rgba(255,255,255,.09);border-radius:var(--rsm);padding:.75rem 1rem;cursor:pointer;transition:.2s;position:relative;overflow:hidden}
+.poll-opt:hover{border-color:rgba(255,255,255,.25)}
+.poll-opt.voted{border-color:var(--yellow);background:rgba(255,215,0,.07);cursor:default}
+.poll-fill{position:absolute;left:0;top:0;bottom:0;border-radius:var(--rsm);opacity:.12;transition:width .8s ease}
+.poll-lbl{font-size:14px;font-weight:700;color:var(--ink);flex:1;position:relative;z-index:1}
+.poll-pct{font-family:'Fredoka One',cursive;font-size:16px;color:var(--yellow);position:relative;z-index:1;min-width:40px;text-align:right}
+.poll-cnt{font-size:11px;color:var(--ink3);position:relative;z-index:1}
+
+/* ══ WORD BOMB ══ */
+.wb-topic{font-family:'Fredoka One',cursive;font-size:clamp(22px,5vw,38px);color:var(--yellow);text-align:center;margin:1rem 0 .5rem;text-shadow:0 0 20px rgba(255,215,0,.3)}
+.wb-entered{display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center;margin:.75rem 0;min-height:36px}
+.wb-word{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surf2);border:1px solid rgba(255,255,255,.1);color:var(--green)}
+.wb-inp-row{display:flex;gap:.4rem;max-width:400px;margin:0 auto}
+.wb-inp-row .inp{margin:0;flex:1;font-size:15px;letter-spacing:.5px}
+.wb-submit{padding:9px 16px;border-radius:var(--rsm);background:var(--green);color:#003322;font-size:13px;font-weight:800;border:none;cursor:pointer;white-space:nowrap;transition:.14s;font-family:inherit}
+.wb-submit:hover{background:var(--green2)}
+.wb-bomb-small{font-size:32px;display:block;text-align:center;margin-bottom:.3rem}
+
+/* ══ HUNT GAME ══ */
+.hunt-grid{display:grid;gap:.4rem;margin:1rem auto;max-width:400px}
+.hunt-cell{aspect-ratio:1;border-radius:var(--rsm);background:var(--surf2);border:1.5px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:1.5em;cursor:pointer;transition:.18s;position:relative}
+.hunt-cell:hover{border-color:var(--yellow);background:rgba(255,215,0,.07);transform:scale(1.06)}
+.hunt-cell.correct-cell{background:rgba(0,230,118,.2);border-color:var(--green);animation:pop .4s ease}
+.hunt-cell.wrong-cell{background:rgba(255,82,82,.15);border-color:var(--red);animation:shake .4s ease}
+.hunt-clue{font-size:15px;font-weight:700;color:var(--ink2);text-align:center;margin-bottom:.75rem;background:var(--surf2);border-radius:var(--rsm);padding:.75rem 1rem}
+
+/* ══ TOAST ══ */
+.toast{position:fixed;bottom:5rem;left:50%;transform:translateX(-50%) translateY(60px);z-index:9999;background:var(--surf3);color:var(--ink);font-size:13px;font-weight:700;padding:.6rem 1.1rem;border-radius:99px;box-shadow:var(--sh2);opacity:0;transition:.3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;white-space:nowrap;border:1px solid rgba(255,255,255,.1)}
+.toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* RESPONSIVE */
+@media(max-width:800px){
+  .builder-wrap{grid-template-columns:1fr}
+  .preview-panel{position:static}
+  .mob-nav{display:flex}
+  .main{padding:.65rem;padding-bottom:80px}
+  .tdiv,.tsep,.tbtn.hide-mob{display:none!important}
+  .tbtn{font-size:10.5px;padding:4px 8px}
+}
+@media(max-width:540px){
+  .game-types{grid-template-columns:1fr 1fr}
+  .opts-grid{grid-template-columns:1fr 1fr}
+  .my-games-grid{grid-template-columns:1fr 1fr}
+  .hero-btns{flex-direction:column;align-items:center}
+  .hbtn{width:100%;max-width:280px;justify-content:center}
+  .feat-strip{gap:.3rem}
+  .fpill{font-size:10.5px;padding:.25rem .65rem}
+}
+@media(max-width:360px){
+  .game-types{grid-template-columns:1fr}
+  .opts-grid{grid-template-columns:1fr}
+  .my-games-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div class="splash" id="splash">
+  <div class="sp-icon">🎮</div>
+  <div class="sp-title">GameKelas</div>
+  <div class="sp-sub">Platform Game Interaktif untuk Guru Malaysia</div>
+  <div class="sp-bar-wrap"><div class="sp-bar"></div></div>
+</div>
+
+<!-- MODAL: PILIH NAMA PEMAIN SEMASA MAIN -->
+<div class="mbg" id="modal"></div>
+
+<!-- TOPBAR -->
+<div class="top">
+  <div class="t-logo">Game<em>Kelas</em></div>
+  <div class="tdiv"></div>
+  <button class="tbtn" onclick="goScreen('home')">🏠 Utama</button>
+  <button class="tbtn" onclick="goScreen('mygames')">📚 Game Saya</button>
+  <button class="tbtn" onclick="goScreen('builder')" id="btnBuilder">✏️ Cipta Game</button>
+  <div class="tsep"></div>
+  <div class="t-score-live" id="livScore" style="display:none"><div class="tdot"></div><span id="livScoreTxt">Soalan 1</span></div>
+  <button class="tbtn prim hide-mob" onclick="goScreen('builder')">+ Cipta Game Baru</button>
+</div>
+
+<div class="app">
+<div class="main">
+
+<!-- ══ HOME ══ -->
+<div class="screen on" id="screen-home">
+  <div class="home-hero">
+    <div class="hero-badge">🇲🇾 Untuk Cikgu Malaysia</div>
+    <h1 class="hero-title">Tukar PdP Jadi <span class="hl">Game</span><br>Yang <span class="hl2">Seronok!</span></h1>
+    <p class="hero-sub">Cipta kuiz, game interaktif, dan aktiviti kelas dalam minit — tanpa perlu coding. Murid lebih fokus, lebih aktif, lebih seronok belajar.</p>
+    <div class="hero-btns">
+      <button class="hbtn main" onclick="goScreen('builder')">🚀 Cipta Game Sekarang</button>
+      <button class="hbtn sec" onclick="goScreen('mygames')">📚 Game Saya</button>
+    </div>
+    <div class="feat-strip">
+      <div class="fpill"><span class="fi">⚡</span>Siap Dalam Minit</div>
+      <div class="fpill"><span class="fi">💻</span>Tak Perlu Coding</div>
+      <div class="fpill"><span class="fi">🏆</span>Sistem Mata & Scoreboard</div>
+      <div class="fpill"><span class="fi">📱</span>Mesra Handphone</div>
+      <div class="fpill"><span class="fi">🎯</span>Aktiviti Interaktif</div>
+    </div>
+  </div>
+
+  <div style="font-family:'Fredoka One',cursive;font-size:22px;color:var(--ink);margin-bottom:.85rem;padding:0 .25rem">Pilih Jenis Game 🎲</div>
+  <div class="game-types" id="gameTypesGrid"></div>
+</div>
+
+<!-- ══ MY GAMES ══ -->
+<div class="screen" id="screen-mygames">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem">
+    <div style="font-family:'Fredoka One',cursive;font-size:24px;color:var(--yellow)">📚 Game Saya</div>
+    <button class="tbtn prim" onclick="goScreen('builder')" style="padding:7px 14px;font-size:12.5px">+ Cipta Game Baru</button>
+  </div>
+  <div class="my-games-grid" id="myGamesGrid"></div>
+</div>
+
+<!-- ══ BUILDER ══ -->
+<div class="screen" id="screen-builder">
+  <div style="font-family:'Fredoka One',cursive;font-size:24px;color:var(--yellow);margin-bottom:1rem">✏️ Cipta Game Baru</div>
+  <div class="builder-wrap">
+    <!-- Left: Build form -->
+    <div>
+      <div class="build-panel" style="margin-bottom:.75rem">
+        <div class="bp-title"><span class="ic">⚙️</span> Tetapan Game</div>
+        <span class="section-lbl">Nama Game</span>
+        <input class="inp" id="bGameName" placeholder="cth: Kuiz Matematik Tahun 5">
+        <span class="section-lbl">Jenis Game</span>
+        <select class="sel" id="bGameType" onchange="updatePreview()">
+          <option value="mcq">❓ Kuiz MCQ</option>
+          <option value="tof">✅ Betul atau Salah</option>
+          <option value="fillin">✍️ Isi Tempat Kosong</option>
+          <option value="flashcard">🃏 Kad Kilat Flip</option>
+          <option value="spinner">🎡 Roda Pusingan (Pilih Murid)</option>
+          <option value="countdown">💣 Bom Masa!</option>
+          <option value="ranking">📊 Susun Ranking</option>
+          <option value="memory">🧠 Memory Match</option>
+          <option value="speedtype">⌨️ Taip Pantas</option>
+          <option value="emoji">😀 Teka Emoji</option>
+          <option value="snap">⚡ Snap! Cepat!</option>
+          <option value="poll">📢 Poll Pendapat</option>
+          <option value="wordbomb">💬 Word Bomb</option>
+          <option value="hunt">🔍 Cari & Tunjuk</option>
+        </select>
+        <span class="section-lbl">Masa Per Soalan (saat)</span>
+        <select class="sel" id="bTimer">
+          <option value="10">10 saat (pantas)</option>
+          <option value="20" selected>20 saat (sederhana)</option>
+          <option value="30">30 saat (perlahan)</option>
+          <option value="45">45 saat</option>
+          <option value="60">60 saat (reka bentuk)</option>
+          <option value="0">Tanpa had masa</option>
+        </select>
+        <span class="section-lbl">Mata Per Jawapan Betul</span>
+        <select class="sel" id="bPoints">
+          <option value="10">10 mata</option>
+          <option value="50" selected>50 mata</option>
+          <option value="100">100 mata</option>
+          <option value="1000">1000 mata (Kahoot style)</option>
+        </select>
+        <span class="section-lbl">Warna Tema</span>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem" id="themeColors">
+          <div data-color="yellow" onclick="setTheme('yellow',this)" class="theme-swatch active" style="width:28px;height:28px;border-radius:7px;background:var(--yellow);cursor:pointer;border:2px solid white"></div>
+          <div data-color="blue" onclick="setTheme('blue',this)" class="theme-swatch" style="width:28px;height:28px;border-radius:7px;background:var(--blue);cursor:pointer;border:2px solid transparent"></div>
+          <div data-color="pink" onclick="setTheme('pink',this)" class="theme-swatch" style="width:28px;height:28px;border-radius:7px;background:var(--pink);cursor:pointer;border:2px solid transparent"></div>
+          <div data-color="green" onclick="setTheme('green',this)" class="theme-swatch" style="width:28px;height:28px;border-radius:7px;background:var(--green);cursor:pointer;border:2px solid transparent"></div>
+          <div data-color="purple" onclick="setTheme('purple',this)" class="theme-swatch" style="width:28px;height:28px;border-radius:7px;background:var(--purple);cursor:pointer;border:2px solid transparent"></div>
+        </div>
+      </div>
+
+      <div class="build-panel">
+        <div class="bp-title"><span class="ic">📝</span> Soalan & Jawapan</div>
+        <div class="qa-list" id="qaList"></div>
+        <div class="add-q-area">
+          <span class="section-lbl">Tambah Soalan Baru</span>
+          <input class="inp" id="newQ" placeholder="Taip soalan di sini..." oninput="updatePreview()">
+          <div class="answer-grid" id="answerGrid">
+            <div class="ans-inp"><input type="radio" class="ans-radio" name="correct" value="0" checked><span class="ans-lbl">A</span><input class="inp" id="ans0" placeholder="Jawapan A" oninput="updatePreview()"></div>
+            <div class="ans-inp"><input type="radio" class="ans-radio" name="correct" value="1"><span class="ans-lbl">B</span><input class="inp" id="ans1" placeholder="Jawapan B" oninput="updatePreview()"></div>
+            <div class="ans-inp"><input type="radio" class="ans-radio" name="correct" value="2"><span class="ans-lbl">C</span><input class="inp" id="ans2" placeholder="Jawapan C" oninput="updatePreview()"></div>
+            <div class="ans-inp"><input type="radio" class="ans-radio" name="correct" value="3"><span class="ans-lbl">D</span><input class="inp" id="ans3" placeholder="Jawapan D" oninput="updatePreview()"></div>
+          </div>
+          <button class="build-btn main" onclick="addQuestion()">➕ Tambah Soalan</button>
+        </div>
+        <div style="margin-top:.85rem;display:flex;flex-direction:column;gap:.4rem">
+          <button class="build-btn main" onclick="saveGame()">💾 Simpan Game</button>
+          <button class="build-btn sec" onclick="loadSampleGame()">📋 Muat Contoh Soalan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Preview -->
+    <div class="preview-panel">
+      <div style="font-size:10.5px;font-weight:700;color:var(--ink4);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.5rem;text-align:center">📱 Preview Langsung</div>
+      <div class="preview-device" id="previewDevice">
+        <div class="empty-preview">Tambah soalan untuk lihat preview game anda 👆</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SETUP PLAYERS ══ -->
+<div class="screen" id="screen-setup">
+  <div class="player-setup">
+    <div class="ps-title">👥 Senarai Pemain</div>
+    <div class="ps-sub" id="setupSub">Tambah nama murid sebelum mulakan game</div>
+    <div class="ps-player-list" id="playerList"></div>
+    <div class="ps-add-row">
+      <input class="inp" id="playerInp" placeholder="Nama murid..." onkeydown="if(event.key==='Enter')addPlayer()">
+      <button class="ps-add-btn" onclick="addPlayer()">+ Tambah</button>
+    </div>
+    <div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap">
+      <button class="build-btn sec" style="flex:1" onclick="addBatchPlayers()">+ Tambah Contoh</button>
+      <button class="build-btn sec" style="flex:1" onclick="clearPlayers()">Kosongkan</button>
+    </div>
+    <button class="ps-start" onclick="startGame()">🚀 Mulakan Game!</button>
+  </div>
+</div>
+
+<!-- ══ PLAY ══ -->
+<div class="screen" id="screen-play">
+  <div class="play-header">
+    <div class="play-title" id="playTitle">Game</div>
+    <div class="play-stats">
+      <div class="play-stat timer-stat">⏱ <span id="timerDisplay">20</span></div>
+      <div class="play-stat score-stat">⭐ <span id="scoreDisplay">0</span></div>
+      <div class="play-stat q-stat">📝 <span id="qDisplay">1/10</span></div>
+    </div>
+  </div>
+  <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+  <div class="feedback-bar" id="feedbackBar"></div>
+  <div class="q-card" id="qCard"></div>
+  <div class="opts-grid" id="optsGrid"></div>
+  <div style="text-align:center;margin-top:1rem">
+    <button class="next-btn" id="nextBtn" style="display:none" onclick="nextQuestion()">Seterusnya ➡</button>
+  </div>
+</div>
+
+<!-- ══ SCOREBOARD ══ -->
+<div class="screen" id="screen-score">
+  <div class="scoreboard-wrap">
+    <div style="font-size:52px;text-align:center;margin-bottom:.5rem;animation:bounce 1s ease-in-out infinite">🏆</div>
+    <div class="sb-title">Keputusan!</div>
+    <div class="sb-game-name" id="sbGameName"></div>
+    <div class="sb-list" id="sbList"></div>
+    <div class="sb-actions">
+      <button class="sb-act-btn main" onclick="restartGame()">🔄 Main Semula</button>
+      <button class="sb-act-btn sec" onclick="goScreen('mygames')">📚 Game Lain</button>
+      <button class="sb-act-btn sec" onclick="goScreen('home')">🏠 Utama</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+</div><!-- end app -->
+
+<!-- ══ SPINNER GAME SCREEN ══ -->
+<div class="screen" id="screen-spinner">
+  <div class="play-header">
+    <div class="play-title" id="spinTitle">🎡 Roda Pusingan</div>
+    <div class="play-stats">
+      <div class="play-stat q-stat">👥 <span id="spinPlayerCount">0</span> murid</div>
+    </div>
+  </div>
+  <div class="spinner-wrap">
+    <div class="spinner-canvas">
+      <div class="spinner-needle">▼</div>
+      <canvas id="spinnerCanvas" width="260" height="260"></canvas>
+    </div>
+    <div class="spinner-result" id="spinnerResult">Tekan pusing!</div>
+    <button class="spin-btn" id="spinBtn" onclick="spinWheel()">🎡 PUSING!</button>
+    <div class="spin-history" id="spinHistory"></div>
+  </div>
+  <div style="text-align:center;margin-top:1rem">
+    <button class="build-btn sec" style="max-width:200px;margin:0 auto;display:block" onclick="goScreen('home');setMobNav('home')">← Kembali</button>
+  </div>
+</div>
+
+<!-- ══ BOMB GAME SCREEN ══ -->
+<div class="screen" id="screen-bomb">
+  <div class="play-header">
+    <div class="play-title" id="bombTitle">💣 Bom Masa!</div>
+    <div class="play-stats">
+      <div class="play-stat score-stat">⭐ <span id="bombScore">0</span></div>
+      <div class="play-stat q-stat">📝 <span id="bombQDisp">1/1</span></div>
+    </div>
+  </div>
+  <div class="bomb-wrap">
+    <div class="bomb-icon" id="bombIcon">💣</div>
+    <div class="bomb-timer" id="bombTimer">10</div>
+    <div class="bomb-fuse"><div class="bomb-fuse-fill" id="bombFuse" style="width:100%"></div></div>
+    <div class="q-card" id="bombQCard" style="margin-bottom:.75rem"></div>
+    <div class="opts-grid" id="bombOpts"></div>
+    <div class="feedback-bar" id="bombFeedback"></div>
+  </div>
+</div>
+
+<!-- ══ RANKING GAME SCREEN ══ -->
+<div class="screen" id="screen-ranking">
+  <div class="play-header">
+    <div class="play-title">📊 Susun Ranking</div>
+    <div class="play-stats">
+      <div class="play-stat score-stat">⭐ <span id="rankScore">0</span></div>
+      <div class="play-stat q-stat">📝 <span id="rankQDisp">1/1</span></div>
+    </div>
+  </div>
+  <div class="q-card" id="rankQCard" style="margin-bottom:.5rem"></div>
+  <div style="font-size:12px;color:var(--ink3);text-align:center;margin-bottom:.5rem">Seret & susun mengikut urutan yang betul ↕</div>
+  <div class="rank-items" id="rankItems"></div>
+  <div style="text-align:center">
+    <button class="rank-check-btn" id="rankCheckBtn" onclick="checkRanking()">✓ Semak Jawapan</button>
+  </div>
+  <div class="feedback-bar" id="rankFeedback" style="margin-top:.75rem"></div>
+</div>
+
+<!-- ══ MEMORY MATCH SCREEN ══ -->
+<div class="screen" id="screen-memory">
+  <div class="play-header">
+    <div class="play-title">🧠 Memory Match</div>
+    <div class="play-stats">
+      <div class="play-stat timer-stat">🔄 <span id="memFlips">0</span></div>
+      <div class="play-stat score-stat">✅ <span id="memPairs">0</span></div>
+    </div>
+  </div>
+  <div class="mem-stats" id="memStats"></div>
+  <div class="memory-grid" id="memGrid"></div>
+  <div class="feedback-bar" id="memFeedback"></div>
+</div>
+
+<!-- ══ SPEED TYPE SCREEN ══ -->
+<div class="screen" id="screen-speedtype">
+  <div class="play-header">
+    <div class="play-title">⌨️ Taip Pantas</div>
+    <div class="play-stats">
+      <div class="play-stat timer-stat">⏱ <span id="stTimer">30</span></div>
+      <div class="play-stat score-stat">⭐ <span id="stScore">0</span></div>
+    </div>
+  </div>
+  <div class="speedtype-wrap">
+    <div class="st-progress-dots" id="stDots"></div>
+    <div class="st-word" id="stWord">Tekan mula</div>
+    <input class="st-inp" id="stInp" placeholder="Taip di sini..." oninput="checkType(this.value)" disabled>
+    <div class="st-streak" id="stStreak"></div>
+    <div class="prog-track" style="max-width:400px;margin:0 auto"><div class="prog-fill" id="stProg" style="width:0%"></div></div>
+  </div>
+  <div style="text-align:center;margin-top:1rem">
+    <button class="next-btn" id="stStartBtn" onclick="startSpeedType()" style="display:flex">▶ Mulakan!</button>
+  </div>
+</div>
+
+<!-- ══ EMOJI TEKA SCREEN ══ -->
+<div class="screen" id="screen-emoji">
+  <div class="play-header">
+    <div class="play-title">😀 Teka Emoji</div>
+    <div class="play-stats">
+      <div class="play-stat score-stat">⭐ <span id="emojiScore">0</span></div>
+      <div class="play-stat q-stat">📝 <span id="emojiQDisp">1/1</span></div>
+    </div>
+  </div>
+  <div class="q-card" style="text-align:center">
+    <div class="q-card-num" id="emojiQNum">Soalan 1</div>
+    <div class="emoji-display" id="emojiDisplay">🤔</div>
+    <div class="emoji-hint" id="emojiHint">Teka apa yang dimaksudkan oleh emoji ini?</div>
+  </div>
+  <div class="opts-grid" id="emojiOpts"></div>
+  <div class="feedback-bar" id="emojiFeedback"></div>
+  <div style="text-align:center;margin-top:.75rem">
+    <button class="next-btn" id="emojiNext" style="display:none" onclick="nextEmojiQ()">Seterusnya ➡</button>
+  </div>
+</div>
+
+<!-- ══ SNAP GAME SCREEN ══ -->
+<div class="screen" id="screen-snap">
+  <div class="play-header">
+    <div class="play-title">⚡ Snap! Cepat!</div>
+    <div class="play-stats">
+      <div class="play-stat timer-stat">⏱ <span id="snapTimer">30</span></div>
+      <div class="play-stat score-stat">⭐ <span id="snapScore">0</span></div>
+    </div>
+  </div>
+  <div style="text-align:center">
+    <div class="snap-target" id="snapTarget">Cari: <strong style="color:var(--yellow)">—</strong></div>
+    <div class="snap-stream" id="snapStream"><div class="snap-item">▶ Tekan Mula</div></div>
+    <button class="snap-btn" id="snapBtn" onclick="snapPress()">⚡ SNAP!</button>
+  </div>
+  <div class="feedback-bar" id="snapFeedback" style="margin-top:.75rem"></div>
+</div>
+
+<!-- ══ POLL SCREEN ══ -->
+<div class="screen" id="screen-poll">
+  <div class="play-header">
+    <div class="play-title">📢 Poll Kelas</div>
+    <div class="play-stats">
+      <div class="play-stat q-stat">📝 <span id="pollQDisp">1/1</span></div>
+    </div>
+  </div>
+  <div class="q-card" id="pollQCard" style="margin-bottom:.75rem"></div>
+  <div class="poll-options" id="pollOptions"></div>
+  <div style="text-align:center;margin-top:.75rem">
+    <button class="next-btn" id="pollNext" style="display:none" onclick="nextPollQ()">Soalan Seterusnya ➡</button>
+  </div>
+</div>
+
+<!-- ══ WORD BOMB SCREEN ══ -->
+<div class="screen" id="screen-wordbomb">
+  <div class="play-header">
+    <div class="play-title">💬 Word Bomb</div>
+    <div class="play-stats">
+      <div class="play-stat timer-stat">⏱ <span id="wbTimer">60</span></div>
+      <div class="play-stat score-stat">💬 <span id="wbCount">0</span></div>
+    </div>
+  </div>
+  <div style="text-align:center">
+    <div class="wb-bomb-small" id="wbBomb">💣</div>
+    <div style="font-size:12px;color:var(--ink3);margin-bottom:.35rem">Topik:</div>
+    <div class="wb-topic" id="wbTopic">—</div>
+    <div style="font-size:12px;color:var(--ink3);margin-bottom:.35rem">Sebut perkataan berkaitan topik ini!</div>
+  </div>
+  <div class="wb-entered" id="wbEntered"></div>
+  <div class="wb-inp-row">
+    <input class="inp" id="wbInp" placeholder="Taip perkataan..." onkeydown="if(event.key==='Enter')wbSubmit()">
+    <button class="wb-submit" onclick="wbSubmit()">Hantar</button>
+  </div>
+  <div class="feedback-bar" id="wbFeedback" style="margin-top:.75rem"></div>
+  <div style="text-align:center;margin-top:.75rem">
+    <button class="next-btn" id="wbStartBtn" onclick="startWordBomb()" style="display:flex;margin-bottom:.5rem">▶ Mulakan!</button>
+    <button class="next-btn" id="wbNext" style="display:none;background:var(--green)" onclick="nextWbQ()">Topik Seterusnya ➡</button>
+  </div>
+</div>
+
+<!-- ══ HUNT GAME SCREEN ══ -->
+<div class="screen" id="screen-hunt">
+  <div class="play-header">
+    <div class="play-title">🔍 Cari & Tunjuk</div>
+    <div class="play-stats">
+      <div class="play-stat score-stat">⭐ <span id="huntScore">0</span></div>
+      <div class="play-stat q-stat">📝 <span id="huntQDisp">1/1</span></div>
+    </div>
+  </div>
+  <div class="hunt-clue" id="huntClue">Clue akan muncul di sini</div>
+  <div class="hunt-grid" id="huntGrid" style="grid-template-columns:repeat(4,1fr)"></div>
+  <div class="feedback-bar" id="huntFeedback" style="margin-top:.75rem"></div>
+  <div style="text-align:center;margin-top:.75rem">
+    <button class="next-btn" id="huntNext" style="display:none" onclick="nextHuntQ()">Seterusnya ➡</button>
+  </div>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<!-- MOBILE BOTTOM NAV -->
+<div class="mob-nav">
+  <button class="mn-btn on" id="mn-home" onclick="goScreen('home');setMobNav('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span class="mn-lbl">Utama</span>
+  </button>
+  <button class="mn-btn" id="mn-mygames" onclick="goScreen('mygames');setMobNav('mygames')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    <span class="mn-lbl">Game Saya</span>
+  </button>
+  <button class="mn-btn" id="mn-builder" onclick="goScreen('builder');setMobNav('builder')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    <span class="mn-lbl">Cipta</span>
+  </button>
+  <button class="mn-btn" id="mn-score" onclick="goScreen('score');setMobNav('score')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    <span class="mn-lbl">Skor</span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ STATE ══
+let games = JSON.parse(localStorage.getItem('gk_games')||'[]');
+let curGame = null, curQ = 0, curScore = 0, timerInt = null, answered = false;
+let players = [], playerScores = {}, curPlayer = 0;
+let curTheme = 'yellow';
+let editGameIdx = null;
+
+const COLORS = {yellow:'#FFD700',blue:'#3D9EFF',pink:'#FF4DA6',green:'#00E676',purple:'#A855F7'};
+const AVATARS = ['🦁','🐯','🐼','🦊','🐸','🦄','🐧','🦋','🐉','🦅','🐬','🦁'];
+
+const GAME_TYPES = [
+  {id:'mcq',icon:'❓',name:'Kuiz MCQ',desc:'Soalan aneka pilihan 4 jawapan. Klasik & berkesan untuk semua subjek.',glow:'yellow-glow',badge:'fav',badgeTxt:'🔥 Paling Popular'},
+  {id:'tof',icon:'✅',name:'Betul atau Salah',desc:'Jawab pantas betul/salah. Sesuai untuk fakta & konsep.',glow:'green-glow',badge:'hot',badgeTxt:'⚡ Pantas'},
+  {id:'fillin',icon:'✍️',name:'Isi Tempat Kosong',desc:'Murid taip jawapan sendiri. Lebih mencabar!',glow:'blue-glow',badge:'',badgeTxt:''},
+  {id:'flashcard',icon:'🃏',name:'Kad Kilat Flip',desc:'Flip kad reveal jawapan dengan animasi. Sesuai untuk hafalan kosa kata.',glow:'purple-glow',badge:'',badgeTxt:''},
+  {id:'spinner',icon:'🎡',name:'Roda Pusingan',desc:'Pusing roda untuk pilih murid yang perlu jawab! Seronok dan adil.',glow:'pink-glow',badge:'new',badgeTxt:'🆕 Baru'},
+  {id:'countdown',icon:'💣',name:'Bom Masa!',desc:'Jawab sebelum bom meletup! Tekanan tinggi = fokus tinggi.',glow:'yellow-glow',badge:'hot',badgeTxt:'🔥 Paling Seronok'},
+  {id:'ranking',icon:'📊',name:'Susun Ranking',desc:'Susun 4 pilihan mengikut urutan yang betul. Uji pemahaman mendalam.',glow:'blue-glow',badge:'new',badgeTxt:'✨ Unik'},
+  {id:'wordbomb',icon:'💬',name:'Word Bomb',desc:'Sebut perkataan berkaitan topik sebelum masa habis. Vocab builder!',glow:'green-glow',badge:'new',badgeTxt:'🆕 Baru'},
+  {id:'hunt',icon:'🔍',name:'Cari & Tunjuk',desc:'Guru bagi clue, murid kena cari jawapan dalam gambar/grid.',glow:'pink-glow',badge:'new',badgeTxt:'🆕 Baru'},
+  {id:'poll',icon:'📢',name:'Poll Pendapat',desc:'Tanya pendapat kelas & lihat keputusan masa nyata dalam carta bar.',glow:'purple-glow',badge:'new',badgeTxt:'✨ Interaktif'},
+  {id:'memory',icon:'🧠',name:'Memory Match',desc:'Flip dan padankan kad pasangan. Latih ingatan & konsentrasi.',glow:'blue-glow',badge:'new',badgeTxt:'🧩 Permainan'},
+  {id:'speedtype',icon:'⌨️',name:'Taip Pantas',desc:'Taip jawapan dengan betul & pantas. Siapa paling cepat menang!',glow:'yellow-glow',badge:'hot',badgeTxt:'⚡ Kompetitif'},
+  {id:'emoji',icon:'😀',name:'Teka Emoji',desc:'Jawab soalan hanya guna emoji sebagai clue. Kreatif & menghibur!',glow:'pink-glow',badge:'new',badgeTxt:'😂 Gelak Tawa'},
+  {id:'snap',icon:'⚡',name:'Snap! Cepat!',desc:'Tekan butang bila nampak jawapan betul. Uji tindak balas!',glow:'green-glow',badge:'hot',badgeTxt:'🏃 Laju!'},
+];
+
+const SAMPLE_QS = [
+  {q:'Berapakah hasil 7 × 8?',opts:['54','56','63','48'],correct:1},
+  {q:'Apakah ibu kota Malaysia?',opts:['Johor Bahru','George Town','Kuala Lumpur','Kota Kinabalu'],correct:2},
+  {q:'Planet manakah yang paling besar dalam sistem suria?',opts:['Zuhal','Marikh','Musytari','Bumi'],correct:2},
+  {q:'Berapakah akar kuasa dua bagi 144?',opts:['11','12','13','14'],correct:1},
+  {q:'Apakah simbol kimia bagi air?',opts:['CO2','H2O','O2','NaCl'],correct:1},
+];
+
+// ══ UTILS ══
+function toast(m,d=2500){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),d)}
+function saveGames(){localStorage.setItem('gk_games',JSON.stringify(games))}
+function themeColor(){return COLORS[curTheme]||COLORS.yellow}
+
+// ══ NAV ══
+function goScreen(s){
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('on'));
+  document.getElementById('screen-'+s).classList.add('on');
+  document.getElementById('livScore').style.display=s==='play'?'':'none';
+  if(s==='mygames') renderMyGames();
+  if(s==='home') renderGameTypes();
+  if(s==='score') renderScoreboard();
+  if(s==='builder'){renderQaList();updatePreview()}
+}
+function setMobNav(v){
+  document.querySelectorAll('.mn-btn').forEach(b=>b.classList.remove('on'));
+  const b=document.getElementById('mn-'+v);
+  if(b)b.classList.add('on');
+}
+
+// ══ HOME ══
+function renderGameTypes(){
+  document.getElementById('gameTypesGrid').innerHTML=GAME_TYPES.map(g=>`
+    <div class="gtype-card ${g.glow}" onclick="selectGameType('${g.id}')">
+      <span class="gtype-icon">${g.icon}</span>
+      <div class="gtype-name">${g.name}</div>
+      <div class="gtype-desc">${g.desc}</div>
+      ${g.badge?`<span class="gtype-badge ${g.badge}">${g.badgeTxt}</span>`:''}
+    </div>`).join('');
+}
+function selectGameType(id){
+  document.getElementById('bGameType').value=id;
+  updateAnswerGrid(id);
+  goScreen('builder');
+  setMobNav('builder');
+}
+
+// ══ MY GAMES ══
+function renderMyGames(){
+  const grid=document.getElementById('myGamesGrid');
+  if(!games.length){grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:3rem 1rem;color:var(--ink4)"><div style="font-size:48px;margin-bottom:.75rem">🎮</div><div style="font-size:16px;font-family:'Fredoka One',cursive;color:var(--ink2);margin-bottom:.5rem">Belum Ada Game</div><div style="font-size:13px">Klik "Cipta Game Baru" untuk mulakan!</div></div>`;return}
+  grid.innerHTML=games.map((g,i)=>`
+    <div class="mg-card">
+      <div class="mg-card-top" style="background:linear-gradient(135deg,${COLORS[g.theme]||COLORS.yellow}22,${COLORS[g.theme]||COLORS.yellow}08)">${GAME_TYPES.find(t=>t.id===g.type)?.icon||'🎮'}</div>
+      <div class="mg-card-body">
+        <div class="mg-game-name">${g.name||'Game Tanpa Nama'}</div>
+        <div class="mg-meta">
+          <span>📝 ${g.questions?.length||0} soalan</span>
+          <span>⏱ ${g.timer||20}s</span>
+          <span>⭐ ${g.points||50} mata</span>
+        </div>
+        <div class="mg-actions">
+          <button class="mg-btn play" onclick="event.stopPropagation();setupPlay(${i})">▶ Main</button>
+          <button class="mg-btn edit" onclick="event.stopPropagation();editGame(${i})">✏</button>
+          <button class="mg-btn del" onclick="event.stopPropagation();deleteGame(${i})">🗑</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function deleteGame(i){if(!confirm('Padam game ini?'))return;games.splice(i,1);saveGames();renderMyGames();toast('🗑 Game dipadam')}
+function editGame(i){
+  editGameIdx=i;const g=games[i];
+  document.getElementById('bGameName').value=g.name||'';
+  document.getElementById('bGameType').value=g.type||'mcq';
+  document.getElementById('bTimer').value=g.timer||'20';
+  document.getElementById('bPoints').value=g.points||'50';
+  curTheme=g.theme||'yellow';
+  document.querySelectorAll('.theme-swatch').forEach(s=>{s.style.borderColor=s.dataset.color===curTheme?'white':'transparent'});
+  window._editQuestions=[...g.questions];
+  renderQaList();updatePreview();
+  goScreen('builder');setMobNav('builder');
+  toast('✏️ Edit mod aktif');
+}
+
+// ══ BUILDER ══
+let tempQs=[];
+function renderQaList(){
+  const qs=window._editQuestions||tempQs;
+  document.getElementById('qaList').innerHTML=qs.length
+    ?qs.map((q,i)=>`<div class="qa-item">
+      <div class="qa-num">Soalan ${i+1}</div>
+      <div class="qa-q">${q.q}</div>
+      <div class="qa-opts">${q.opts.map((o,j)=>`<div class="qa-opt${j===q.correct?' correct':''}">${['A','B','C','D'][j]}. ${o}</div>`).join('')}</div>
+      <button class="qa-del" onclick="removeQ(${i})">✕</button>
+    </div>`).join('')
+    :'<div style="font-size:12px;color:var(--ink4);text-align:center;padding:.75rem">Belum ada soalan. Tambah di bawah.</div>';
+}
+function removeQ(i){const qs=window._editQuestions||tempQs;qs.splice(i,1);renderQaList();updatePreview();toast('Soalan dibuang')}
+function addQuestion(){
+  const q=document.getElementById('newQ').value.trim();
+  if(!q){toast('⚠️ Taip soalan dahulu!');return}
+  const type=document.getElementById('bGameType').value;
+  let opts=[],correct=0;
+  if(type==='tof'){opts=['Betul','Salah'];correct=0}
+  else if(type==='fillin'){
+    const a=document.getElementById('ans0').value.trim();
+    if(!a){toast('⚠️ Taip jawapan betul!');return}
+    opts=[a,'','',''];correct=0;
+  }
+  else{
+    opts=['ans0','ans1','ans2','ans3'].map(id=>document.getElementById(id).value.trim());
+    if(opts.filter(Boolean).length<2){toast('⚠️ Perlu sekurang-kurangnya 2 jawapan!');return}
+    const r=document.querySelector('input[name="correct"]:checked');
+    correct=r?parseInt(r.value):0;
+  }
+  const newQ={q,opts,correct};
+  const arr=window._editQuestions||tempQs;
+  arr.push(newQ);
+  document.getElementById('newQ').value='';
+  ['ans0','ans1','ans2','ans3'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
+  document.querySelector('input[name="correct"]').checked=true;
+  renderQaList();updatePreview();toast('✅ Soalan ditambah!');
+}
+function updateAnswerGrid(type){
+  const grid=document.getElementById('answerGrid');
+  if(type==='tof') grid.innerHTML=`<div class="ans-inp" style="grid-column:1/-1"><input type="radio" class="ans-radio" name="correct" value="0" checked><span class="ans-lbl" style="color:var(--green)">✅</span><input class="inp" id="ans0" value="Betul" readonly></div><div class="ans-inp" style="grid-column:1/-1"><input type="radio" class="ans-radio" name="correct" value="1"><span class="ans-lbl" style="color:var(--red)">❌</span><input class="inp" id="ans1" value="Salah" readonly></div>`;
+  else if(type==='fillin') grid.innerHTML=`<div class="ans-inp" style="grid-column:1/-1"><span class="ans-lbl">✓</span><input class="inp" id="ans0" placeholder="Jawapan betul (tepat)"></div>`;
+  else grid.innerHTML=`<div class="ans-inp"><input type="radio" class="ans-radio" name="correct" value="0" checked><span class="ans-lbl">A</span><input class="inp" id="ans0" placeholder="Jawapan A"></div><div class="ans-inp"><input type="radio" class="ans-radio" name="correct" value="1"><span class="ans-lbl">B</span><input class="inp" id="ans1" placeholder="Jawapan B"></div><div class="ans-inp"><input type="radio" class="ans-radio" name="correct" value="2"><span class="ans-lbl">C</span><input class="inp" id="ans2" placeholder="Jawapan C"></div><div class="ans-inp"><input type="radio" class="ans-radio" name="correct" value="3"><span class="ans-lbl">D</span><input class="inp" id="ans3" placeholder="Jawapan D"></div>`;
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('bGameType').addEventListener('change',function(){updateAnswerGrid(this.value);updatePreview()});
+});
+function setTheme(color,el){curTheme=color;document.querySelectorAll('.theme-swatch').forEach(s=>s.style.borderColor='transparent');el.style.borderColor='white';updatePreview()}
+function saveGame(){
+  const name=document.getElementById('bGameName').value.trim()||'Game Baru';
+  const type=document.getElementById('bGameType').value;
+  const timer=document.getElementById('bTimer').value;
+  const points=document.getElementById('bPoints').value;
+  const qs=window._editQuestions||tempQs;
+  if(!qs.length){toast('⚠️ Tambah sekurang-kurangnya 1 soalan!');return}
+  const g={name,type,timer:parseInt(timer),points:parseInt(points),theme:curTheme,questions:[...qs],created:new Date().toISOString()};
+  if(editGameIdx!==null){games[editGameIdx]=g;editGameIdx=null;}
+  else games.push(g);
+  saveGames();tempQs=[];window._editQuestions=null;renderQaList();updatePreview();
+  toast('✅ Game "'+name+'" disimpan!');goScreen('mygames');setMobNav('mygames');
+}
+function loadSampleGame(){
+  document.getElementById('bGameName').value='Kuiz Contoh';
+  tempQs=[...SAMPLE_QS];window._editQuestions=null;
+  renderQaList();updatePreview();toast('📋 Contoh soalan dimuatkan!');
+}
+
+// ══ PREVIEW ══
+function updatePreview(){
+  const qs=window._editQuestions||tempQs;
+  const q=qs[0];
+  const name=document.getElementById('bGameName').value||'Nama Game';
+  const type=document.getElementById('bGameType').value;
+  const col=themeColor();
+  const pd=document.getElementById('previewDevice');
+  if(!q){pd.innerHTML='<div class="empty-preview">Tambah soalan untuk lihat preview game anda 👆</div>';return}
+  const opts=type==='tof'?['✅ Betul','❌ Salah']:q.opts;
+  pd.innerHTML=`
+    <div class="preview-game-title" style="color:${col}">${name}</div>
+    <div class="preview-sub">${qs.length} soalan · ${document.getElementById('bTimer').value}s</div>
+    <div class="preview-q-box">
+      <div class="preview-q-num">Soalan 1 dari ${qs.length}</div>
+      <div class="preview-q">${q.q}</div>
+    </div>
+    <div class="preview-opts">
+      ${opts.slice(0,4).map((o,i)=>`<div class="prev-opt${i===q.correct?' on':''}" style="${i===q.correct?'background:'+col+';color:#1a1400;border-color:transparent':''}">${o||'—'}</div>`).join('')}
+    </div>
+    <div class="preview-timer" style="color:${col}">⏱ ${document.getElementById('bTimer').value}</div>
+    <div class="score-bar">⭐ ${document.getElementById('bPoints').value} mata per jawapan betul</div>`;
+}
+
+// ══ SETUP PLAY ══
+function setupPlay(idx){
+  curGame=idx;players=[];playerScores={};
+  document.getElementById('setupSub').textContent='Game: '+games[idx].name;
+  renderPlayerList();
+  goScreen('setup');setMobNav('score');
+}
+function renderPlayerList(){
+  document.getElementById('playerList').innerHTML=players.length
+    ?players.map((p,i)=>`<div class="ps-player"><span class="ps-avatar">${AVATARS[i%AVATARS.length]}</span><span class="ps-name">${p}</span><button class="ps-del" onclick="removePlayer(${i})">✕</button></div>`).join('')
+    :'<div style="font-size:12.5px;color:var(--ink4);text-align:center;padding:.75rem">Tambah nama murid atau terus main solo.</div>';
+}
+function addPlayer(){const inp=document.getElementById('playerInp');const nm=inp.value.trim();if(!nm)return;if(!players.includes(nm)){players.push(nm);playerScores[nm]=0;renderPlayerList()}inp.value='';inp.focus()}
+function removePlayer(i){const nm=players[i];players.splice(i,1);delete playerScores[nm];renderPlayerList()}
+function clearPlayers(){players=[];playerScores={};renderPlayerList()}
+function addBatchPlayers(){const samples=['Ali Imran','Nurul Izzah','Haziq','Siti Amira','Ahmad Danial','Farah Nadia'];samples.forEach(n=>{if(!players.includes(n)){players.push(n);playerScores[n]=0}});renderPlayerList();toast('Murid contoh ditambah!')}
+
+// ══ GAME PLAY ══
+let curTimer=0;
+function startGame(){
+  const g=games[curGame];
+  if(!g||!g.questions?.length){toast('⚠️ Game tidak mempunyai soalan!');return}
+  curQ=0;curScore=0;curPlayer=0;answered=false;
+  if(players.length>0) players.forEach(p=>playerScores[p]=0);
+  goScreen('play');setMobNav('score');
+  renderQuestion();
+}
+function renderQuestion(){
+  const g=games[curGame];const q=g.questions[curQ];
+  answered=false;
+  document.getElementById('playTitle').textContent=g.name;
+  document.getElementById('progFill').style.width=(curQ/g.questions.length*100)+'%';
+  document.getElementById('qDisplay').textContent=(curQ+1)+'/'+g.questions.length;
+  document.getElementById('scoreDisplay').textContent=curScore;
+  document.getElementById('feedbackBar').classList.remove('show');
+  document.getElementById('nextBtn').style.display='none';
+  // Question card
+  document.getElementById('qCard').innerHTML=`<div class="q-card-num">Soalan ${curQ+1} daripada ${g.questions.length}</div><div class="q-card-q">${q.q}</div>`;
+  // Options
+  const type=g.type;
+  const opts=type==='tof'?['✅ Betul','❌ Salah']:q.opts;
+  const labels=['A','B','C','D'];
+  document.getElementById('optsGrid').innerHTML=opts.map((o,i)=>`<button class="opt-btn" id="opt${i}" onclick="pickAnswer(${i})"><span class="opt-lbl">${labels[i]||'?'}</span>${o||'—'}</button>`).join('');
+  // Timer
+  clearInterval(timerInt);
+  curTimer=g.timer||20;
+  if(g.timer>0){
+    document.getElementById('timerDisplay').textContent=curTimer;
+    document.getElementById('livScoreTxt').textContent='Soalan '+(curQ+1);
+    timerInt=setInterval(()=>{
+      curTimer--;
+      document.getElementById('timerDisplay').textContent=curTimer;
+      if(curTimer<=0){clearInterval(timerInt);timeUp()}
+    },1000);
+  } else {
+    document.getElementById('timerDisplay').textContent='∞';
+  }
+}
+function pickAnswer(idx){
+  if(answered)return;
+  answered=true;clearInterval(timerInt);
+  const g=games[curGame];const q=g.questions[curQ];
+  const correct=q.correct;
+  // Update player score
+  if(players.length>0&&idx===correct){playerScores[players[curPlayer%players.length]]=(playerScores[players[curPlayer%players.length]]||0)+g.points}
+  // Highlight
+  document.querySelectorAll('.opt-btn').forEach((b,i)=>{
+    b.classList.add('disabled');
+    if(i===correct) b.classList.add('correct');
+    else if(i===idx&&idx!==correct) b.classList.add('wrong');
+  });
+  const fb=document.getElementById('feedbackBar');
+  if(idx===correct){curScore+=g.points;document.getElementById('scoreDisplay').textContent=curScore;fb.textContent='🎉 Betul! +'+g.points+' mata';fb.className='feedback-bar show good'}
+  else{fb.textContent='❌ Salah! Jawapan betul: '+q.opts[correct];fb.className='feedback-bar show bad'}
+  document.getElementById('nextBtn').style.display='';
+  if(curQ===g.questions.length-1) document.getElementById('nextBtn').textContent='🏆 Lihat Keputusan!';
+}
+function timeUp(){
+  if(answered)return;answered=true;
+  const g=games[curGame];const q=g.questions[curQ];
+  document.querySelectorAll('.opt-btn').forEach((b,i)=>{b.classList.add('disabled');if(i===q.correct)b.classList.add('reveal')});
+  const fb=document.getElementById('feedbackBar');
+  fb.textContent='⏰ Masa habis! Jawapan: '+q.opts[q.correct];fb.className='feedback-bar show bad';
+  document.getElementById('nextBtn').style.display='';
+}
+function nextQuestion(){
+  const g=games[curGame];
+  if(curQ>=g.questions.length-1){goScreen('score');setMobNav('score');renderScoreboard();return}
+  curQ++;curPlayer++;renderQuestion();
+}
+
+// ══ SCOREBOARD ══
+function renderScoreboard(){
+  const g=curGame!==null?games[curGame]:null;
+  document.getElementById('sbGameName').textContent=g?g.name:'';
+  const sbList=document.getElementById('sbList');
+  if(players.length===0){
+    // Solo mode
+    sbList.innerHTML=`<div class="sb-row me">
+      <span class="sb-pos g">🏆</span>
+      <span class="sb-avatar">🎮</span>
+      <div><div class="sb-name">Skor Anda</div><span class="sb-badge">Solo Play</span></div>
+      <span class="sb-pts">${curScore}</span>
+    </div>`;
+  } else {
+    const sorted=players.map(p=>({name:p,score:playerScores[p]||0})).sort((a,b)=>b.score-a.score);
+    const medals=['🥇','🥈','🥉'];
+    sbList.innerHTML=sorted.map((p,i)=>`<div class="sb-row${i===0?' me':''}">
+      <span class="sb-pos ${i===0?'g':i===1?'s':i===2?'b':''}">${medals[i]||i+1}</span>
+      <span class="sb-avatar">${AVATARS[players.indexOf(p.name)%AVATARS.length]}</span>
+      <div><div class="sb-name">${p.name}</div>${i===0?'<span class="sb-badge">🏆 Pemenang!</span>':''}</div>
+      <span class="sb-pts">${p.score}</span>
+    </div>`).join('');
+  }
+}
+function restartGame(){if(curGame===null)return;curScore=0;players.forEach(p=>playerScores[p]=0);startGame()}
+
+// ══════════════════════════════════════
+// NEW GAME ENGINES
+// ══════════════════════════════════════
+
+// ── ROUTE new game types from setupPlay ──
+const SPECIAL_GAMES = ['spinner','countdown','ranking','memory','speedtype','emoji','snap','poll','wordbomb','hunt'];
+
+// Override setupPlay to handle special games
+const _origSetupPlay = setupPlay;
+window.setupPlay = function(idx){
+  const g = games[idx];
+  if(!g) return;
+  if(SPECIAL_GAMES.includes(g.type)){
+    curGame = idx;
+    launchSpecialGame(g);
+  } else {
+    _origSetupPlay(idx);
+  }
+};
+
+function launchSpecialGame(g){
+  if(g.type==='spinner') launchSpinner(g);
+  else if(g.type==='countdown') launchBomb(g);
+  else if(g.type==='ranking') launchRanking(g);
+  else if(g.type==='memory') launchMemory(g);
+  else if(g.type==='speedtype') launchSpeedType(g);
+  else if(g.type==='emoji') launchEmoji(g);
+  else if(g.type==='snap') launchSnap(g);
+  else if(g.type==='poll') launchPoll(g);
+  else if(g.type==='wordbomb') launchWordBomb(g);
+  else if(g.type==='hunt') launchHunt(g);
+}
+
+// ══ 1. SPINNER WHEEL ══
+let spinSpinning = false, spinPicked = [];
+function launchSpinner(g){
+  const playerNames = g.questions.map(q=>q.q).filter(Boolean);
+  if(!playerNames.length){ toast('⚠️ Tambah nama murid sebagai "soalan"!'); return; }
+  document.getElementById('spinTitle').textContent = g.name||'🎡 Roda Pusingan';
+  document.getElementById('spinPlayerCount').textContent = playerNames.length;
+  spinPicked = [];
+  document.getElementById('spinHistory').innerHTML = '';
+  document.getElementById('spinnerResult').textContent = 'Tekan pusing!';
+  drawSpinner(playerNames);
+  goScreen('spinner'); setMobNav('score');
+}
+function drawSpinner(names, angle=0){
+  const canvas = document.getElementById('spinnerCanvas');
+  const ctx = canvas.getContext('2d');
+  const cx = 130, cy = 130, r = 124;
+  const arc = (2*Math.PI)/names.length;
+  const colors = ['#FFD700','#FF4DA6','#3D9EFF','#00E676','#A855F7','#FF9500','#FF5252','#00BFA5'];
+  ctx.clearRect(0,0,260,260);
+  names.forEach((n,i)=>{
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r, angle+i*arc, angle+(i+1)*arc);
+    ctx.closePath();
+    ctx.fillStyle = colors[i%colors.length];
+    ctx.fill();
+    ctx.strokeStyle = '#0E0B1F';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(angle + (i+0.5)*arc);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#1a1400';
+    ctx.font = 'bold '+(names.length>8?'10':'12')+'px Nunito';
+    const txt = n.length>12?n.slice(0,11)+'…':n;
+    ctx.fillText(txt, r-8, 4);
+    ctx.restore();
+  });
+  ctx.beginPath();ctx.arc(cx,cy,18,0,2*Math.PI);ctx.fillStyle='#0E0B1F';ctx.fill();ctx.strokeStyle='#FFD700';ctx.lineWidth=2;ctx.stroke();
+}
+function spinWheel(){
+  if(spinSpinning) return;
+  const g = games[curGame];
+  const names = g.questions.map(q=>q.q).filter(Boolean);
+  if(!names.length) return;
+  spinSpinning = true;
+  document.getElementById('spinBtn').disabled = true;
+  document.getElementById('spinnerResult').textContent = '🎡 Berpusing...';
+  const totalAngle = (Math.PI*2 * (8 + Math.random()*6));
+  const duration = 4000;
+  const start = performance.now();
+  let lastAngle = 0;
+  function anim(now){
+    const elapsed = now - start;
+    const progress = Math.min(elapsed/duration, 1);
+    const ease = 1 - Math.pow(1-progress, 3);
+    const angle = ease * totalAngle;
+    drawSpinner(names, angle);
+    lastAngle = angle;
+    if(progress < 1){ requestAnimationFrame(anim); return; }
+    const finalAngle = (-(angle + Math.PI/2)) % (2*Math.PI);
+    const arc = (2*Math.PI)/names.length;
+    const idx = Math.floor(((finalAngle % (2*Math.PI) + 2*Math.PI) % (2*Math.PI)) / arc) % names.length;
+    const winner = names[idx];
+    document.getElementById('spinnerResult').textContent = '🎉 '+winner+'!';
+    spinPicked.push(winner);
+    const hist = document.getElementById('spinHistory');
+    hist.innerHTML = spinPicked.map(p=>'<span class="spin-chip">'+p+'</span>').join('');
+    spinSpinning = false;
+    document.getElementById('spinBtn').disabled = false;
+  }
+  requestAnimationFrame(anim);
+}
+
+// ══ 2. BOMB GAME ══
+let bombQ=0, bombScore2=0, bombTimer2=0, bombInt2=null;
+function launchBomb(g){
+  if(!g.questions?.length){ toast('⚠️ Tambah soalan dahulu!'); return; }
+  bombQ=0; bombScore2=0;
+  document.getElementById('bombTitle').textContent = g.name||'💣 Bom Masa!';
+  goScreen('bomb'); setMobNav('score');
+  renderBombQ(g);
+}
+function renderBombQ(g){
+  const q = g.questions[bombQ];
+  clearInterval(bombInt2);
+  bombTimer2 = g.timer||10;
+  const icon = document.getElementById('bombIcon');
+  const timerEl = document.getElementById('bombTimer');
+  const fuse = document.getElementById('bombFuse');
+  const fb = document.getElementById('bombFeedback');
+  fb.classList.remove('show');
+  document.getElementById('bombQDisp').textContent = (bombQ+1)+'/'+g.questions.length;
+  document.getElementById('bombScore').textContent = bombScore2;
+  icon.textContent = '💣'; icon.className = 'bomb-icon';
+  timerEl.textContent = bombTimer2; timerEl.className = 'bomb-timer';
+  fuse.style.width = '100%';
+  document.getElementById('bombQCard').innerHTML = '<div class="q-card-q">'+q.q+'</div>';
+  const opts = q.opts.filter(Boolean);
+  document.getElementById('bombOpts').innerHTML = opts.map((o,i)=>`<button class="opt-btn" id="bopt${i}" onclick="pickBombAns(${i})" style="font-size:13px"><span class="opt-lbl">${['A','B','C','D'][i]}</span>${o}</button>`).join('');
+  bombInt2 = setInterval(()=>{
+    bombTimer2--;
+    const pct = (bombTimer2/(g.timer||10))*100;
+    fuse.style.width = pct+'%';
+    timerEl.textContent = bombTimer2;
+    if(bombTimer2<=3){ icon.className='bomb-icon urgent'; timerEl.className='bomb-timer danger'; }
+    if(bombTimer2<=0){
+      clearInterval(bombInt2);
+      icon.textContent='💥'; icon.className='bomb-icon';
+      timerEl.textContent='💥'; timerEl.className='bomb-timer danger';
+      document.querySelectorAll('[id^=bopt]').forEach(b=>b.classList.add('disabled'));
+      document.querySelectorAll('[id^=bopt]').forEach((b,i)=>{ if(i===q.correct) b.classList.add('correct'); });
+      const fb = document.getElementById('bombFeedback');
+      fb.textContent='💥 Bom meletup! Jawapan: '+q.opts[q.correct];
+      fb.className='feedback-bar show bad';
+      setTimeout(()=>advanceBomb(g), 1800);
+    }
+  },1000);
+}
+function pickBombAns(idx){
+  const g=games[curGame]; const q=g.questions[bombQ];
+  clearInterval(bombInt2);
+  document.querySelectorAll('[id^=bopt]').forEach(b=>b.classList.add('disabled'));
+  const fb = document.getElementById('bombFeedback');
+  if(idx===q.correct){
+    bombScore2+=g.points||50;
+    document.getElementById('bopt'+idx).classList.add('correct');
+    document.getElementById('bombIcon').textContent='✅';
+    fb.textContent='🎉 Betul! +'+g.points+' mata'; fb.className='feedback-bar show good';
+  } else {
+    document.getElementById('bopt'+idx).classList.add('wrong');
+    document.getElementById('bopt'+q.correct).classList.add('correct');
+    document.getElementById('bombIcon').textContent='💥';
+    fb.textContent='❌ Salah! Jawapan: '+q.opts[q.correct]; fb.className='feedback-bar show bad';
+  }
+  document.getElementById('bombScore').textContent=bombScore2;
+  setTimeout(()=>advanceBomb(g), 1500);
+}
+function advanceBomb(g){
+  bombQ++;
+  if(bombQ>=g.questions.length){ curScore=bombScore2; goScreen('score'); renderScoreboard(); return; }
+  renderBombQ(g);
+}
+
+// ══ 3. RANKING GAME ══
+let rankQ=0, rankScore2=0, rankOrder=[];
+function launchRanking(g){
+  if(!g.questions?.length){ toast('⚠️ Tambah soalan dahulu!'); return; }
+  rankQ=0; rankScore2=0;
+  goScreen('ranking'); setMobNav('score');
+  renderRankQ(g);
+}
+function renderRankQ(g){
+  const q = g.questions[rankQ];
+  document.getElementById('rankQDisp').textContent=(rankQ+1)+'/'+g.questions.length;
+  document.getElementById('rankScore').textContent=rankScore2;
+  document.getElementById('rankQCard').innerHTML='<div class="q-card-q">'+q.q+'</div>';
+  document.getElementById('rankFeedback').classList.remove('show');
+  const items = [...q.opts].sort(()=>Math.random()-.5);
+  rankOrder = [...items];
+  renderRankItems();
+  document.getElementById('rankCheckBtn').style.display='flex';
+}
+function renderRankItems(){
+  document.getElementById('rankItems').innerHTML=rankOrder.map((item,i)=>`
+    <div class="rank-item" draggable="true" id="ri${i}"
+      ondragstart="dragRankStart(event,${i})"
+      ondragover="dragRankOver(event,${i})"
+      ondrop="dropRank(event,${i})"
+      ondragend="dragRankEnd()">
+      <span class="rank-handle">⠿</span>
+      <span class="rank-num">${i+1}</span>
+      <span class="rank-txt">${item}</span>
+    </div>`).join('');
+}
+let dragRankIdx=null;
+function dragRankStart(e,i){dragRankIdx=i;document.getElementById('ri'+i).classList.add('dragging')}
+function dragRankOver(e,i){e.preventDefault();document.querySelectorAll('.rank-item').forEach(el=>el.classList.remove('over'));if(dragRankIdx!==null)document.getElementById('ri'+i).classList.add('over')}
+function dropRank(e,i){
+  e.preventDefault();
+  if(dragRankIdx===null||dragRankIdx===i) return;
+  const arr=[...rankOrder];
+  const moved=arr.splice(dragRankIdx,1)[0];
+  arr.splice(i,0,moved);
+  rankOrder=arr;
+  renderRankItems();
+}
+function dragRankEnd(){dragRankIdx=null;document.querySelectorAll('.rank-item').forEach(el=>el.classList.remove('dragging','over'))}
+function checkRanking(){
+  const g=games[curGame]; const q=g.questions[rankQ];
+  const correct=q.opts;
+  const isCorrect=rankOrder.every((v,i)=>v===correct[i]);
+  const fb=document.getElementById('rankFeedback');
+  document.getElementById('rankCheckBtn').style.display='none';
+  if(isCorrect){
+    rankScore2+=(g.points||50);
+    fb.textContent='🎉 Betul! Urutan tepat! +'+g.points+' mata'; fb.className='feedback-bar show good';
+  } else {
+    fb.textContent='❌ Salah. Urutan betul: '+correct.join(' → '); fb.className='feedback-bar show bad';
+  }
+  document.getElementById('rankScore').textContent=rankScore2;
+  setTimeout(()=>{
+    rankQ++;
+    if(rankQ>=g.questions.length){ curScore=rankScore2; goScreen('score'); renderScoreboard(); return; }
+    renderRankQ(g);
+  }, 2200);
+}
+
+// ══ 4. MEMORY MATCH ══
+let memCards=[], memFlipped=[], memMatched=0, memFlipsCount=0, memLocked=false;
+function launchMemory(g){
+  if(!g.questions?.length){ toast('⚠️ Tambah soalan sebagai pasangan kata!'); return; }
+  const pairs=g.questions.slice(0,8).map(q=>({q:q.q, a:q.opts[q.correct]}));
+  memCards=[...pairs.flatMap(p=>[{txt:p.q,pair:p.q,type:'q'},{txt:p.a,pair:p.q,type:'a'}])].sort(()=>Math.random()-.5);
+  memFlipped=[]; memMatched=0; memFlipsCount=0; memLocked=false;
+  const cols=memCards.length<=8?4:4;
+  document.getElementById('memGrid').style.gridTemplateColumns='repeat('+cols+',1fr)';
+  document.getElementById('memFlips').textContent='0';
+  document.getElementById('memPairs').textContent='0/'+pairs.length;
+  document.getElementById('memFeedback').classList.remove('show');
+  renderMemCards();
+  goScreen('memory'); setMobNav('score');
+}
+function renderMemCards(){
+  document.getElementById('memGrid').innerHTML=memCards.map((c,i)=>`
+    <div class="mem-card${memFlipped.includes(i)||memCards[i].matched?' flipped':''}${memCards[i].matched?' matched':''}" id="mc${i}" onclick="flipMem(${i})">
+      <div class="mem-back">🎴</div>
+      <div class="mem-front" style="font-size:${c.txt.length>8?'1em':'1.4em'}">${c.txt}</div>
+    </div>`).join('');
+}
+function flipMem(i){
+  if(memLocked||memFlipped.includes(i)||memCards[i].matched) return;
+  memFlipped.push(i);
+  memFlipsCount++;
+  document.getElementById('memFlips').textContent=memFlipsCount;
+  const el=document.getElementById('mc'+i);
+  el.classList.add('flipped');
+  if(memFlipped.length===2){
+    memLocked=true;
+    const [a,b]=memFlipped;
+    const match=memCards[a].pair===memCards[b].pair&&memCards[a].type!==memCards[b].type;
+    setTimeout(()=>{
+      if(match){
+        memCards[a].matched=true; memCards[b].matched=true;
+        memMatched++;
+        document.getElementById('memPairs').textContent=memMatched+'/'+Math.floor(memCards.length/2);
+        const fb=document.getElementById('memFeedback');
+        if(memMatched===memCards.length/2){
+          fb.textContent='🎉 Tahniah! Semua pasangan dijumpai dalam '+memFlipsCount+' balik!'; fb.className='feedback-bar show good';
+          setTimeout(()=>{curScore=Math.max(0,500-memFlipsCount*10); goScreen('score'); renderScoreboard();},2000);
+        } else {
+          fb.textContent='✅ Pasangan ditemui!'; fb.className='feedback-bar show good';
+          setTimeout(()=>fb.classList.remove('show'),1200);
+        }
+      }
+      memFlipped=[];
+      memLocked=false;
+      renderMemCards();
+    }, match?600:1000);
+  }
+}
+
+// ══ 5. SPEED TYPE ══
+let stWords=[], stIdx=0, stScore2=0, stStreak2=0, stTimerVal=30, stInt=null, stStarted=false;
+function launchSpeedType(g){
+  stWords=g.questions.map(q=>q.opts[q.correct]||q.q).filter(Boolean);
+  if(!stWords.length){ toast('⚠️ Tambah soalan dahulu!'); return; }
+  stIdx=0; stScore2=0; stStreak2=0; stTimerVal=g.timer||30; stStarted=false;
+  clearInterval(stInt);
+  document.getElementById('stTimer').textContent=stTimerVal;
+  document.getElementById('stScore').textContent=0;
+  document.getElementById('stWord').textContent='Bersedia...';
+  document.getElementById('stInp').value=''; document.getElementById('stInp').disabled=true;
+  document.getElementById('stStreak').textContent='';
+  document.getElementById('stStartBtn').style.display='flex';
+  document.getElementById('stProg').style.width='0%';
+  renderStDots();
+  goScreen('speedtype'); setMobNav('score');
+}
+function renderStDots(){
+  document.getElementById('stDots').innerHTML=stWords.map((w,i)=>`<div class="st-dot${i===stIdx?' cur':i<stIdx?' done':''}"></div>`).join('');
+}
+function startSpeedType(){
+  document.getElementById('stStartBtn').style.display='none';
+  stStarted=true;
+  const g=games[curGame];
+  document.getElementById('stInp').disabled=false;
+  document.getElementById('stInp').focus();
+  nextStWord();
+  stInt=setInterval(()=>{
+    stTimerVal--;
+    document.getElementById('stTimer').textContent=stTimerVal;
+    if(stTimerVal<=0){ clearInterval(stInt); stDone(); }
+  },1000);
+}
+function nextStWord(){
+  if(stIdx>=stWords.length){ clearInterval(stInt); stDone(); return; }
+  document.getElementById('stWord').textContent=stWords[stIdx].toUpperCase();
+  document.getElementById('stInp').value='';
+  document.getElementById('stProg').style.width=((stIdx/stWords.length)*100)+'%';
+  renderStDots();
+}
+function checkType(val){
+  const target=stWords[stIdx];
+  const inp=document.getElementById('stInp');
+  if(val.trim().toLowerCase()===target.toLowerCase()){
+    const g=games[curGame];
+    inp.classList.add('correct'); setTimeout(()=>inp.classList.remove('correct'),300);
+    stScore2+=(g.points||50); stStreak2++;
+    document.getElementById('stScore').textContent=stScore2;
+    document.getElementById('stStreak').textContent=stStreak2>2?'🔥 Streak x'+stStreak2+'!':'';
+    stIdx++;
+    setTimeout(nextStWord,200);
+  } else if(target.toLowerCase().startsWith(val.toLowerCase())){
+    inp.classList.remove('correct','wrong');
+  } else {
+    inp.classList.add('wrong'); setTimeout(()=>inp.classList.remove('wrong'),300);
+    stStreak2=0; document.getElementById('stStreak').textContent='';
+  }
+}
+function stDone(){ curScore=stScore2; goScreen('score'); renderScoreboard(); }
+
+// ══ 6. EMOJI TEKA ══
+let emojiQ2=0, emojiScore2=0, emojiAnswered2=false;
+function launchEmoji(g){
+  if(!g.questions?.length){ toast('⚠️ Tambah soalan dahulu!'); return; }
+  emojiQ2=0; emojiScore2=0;
+  goScreen('emoji'); setMobNav('score');
+  renderEmojiQ(g);
+}
+function renderEmojiQ(g){
+  const q=g.questions[emojiQ2];
+  emojiAnswered2=false;
+  document.getElementById('emojiScore').textContent=emojiScore2;
+  document.getElementById('emojiQNum').textContent='Soalan '+(emojiQ2+1)+' dari '+g.questions.length;
+  document.getElementById('emojiQDisp').textContent=(emojiQ2+1)+'/'+g.questions.length;
+  document.getElementById('emojiDisplay').textContent=q.q;
+  document.getElementById('emojiHint').textContent='Teka maksud emoji ini!';
+  document.getElementById('emojiFeedback').classList.remove('show');
+  document.getElementById('emojiNext').style.display='none';
+  const opts=q.opts.filter(Boolean);
+  document.getElementById('emojiOpts').innerHTML=opts.map((o,i)=>`<button class="opt-btn" id="eopt${i}" onclick="pickEmojiAns(${i})">${o}</button>`).join('');
+}
+function pickEmojiAns(idx){
+  if(emojiAnswered2) return; emojiAnswered2=true;
+  const g=games[curGame]; const q=g.questions[emojiQ2];
+  document.querySelectorAll('[id^=eopt]').forEach(b=>b.classList.add('disabled'));
+  const fb=document.getElementById('emojiFeedback');
+  if(idx===q.correct){
+    emojiScore2+=(g.points||50);
+    document.getElementById('eopt'+idx).classList.add('correct');
+    fb.textContent='🎉 Betul! +'+g.points+' mata'; fb.className='feedback-bar show good';
+  } else {
+    document.getElementById('eopt'+idx).classList.add('wrong');
+    document.getElementById('eopt'+q.correct).classList.add('correct');
+    fb.textContent='❌ Salah! Jawapan: '+q.opts[q.correct]; fb.className='feedback-bar show bad';
+  }
+  document.getElementById('emojiScore').textContent=emojiScore2;
+  document.getElementById('emojiNext').style.display='flex';
+  if(emojiQ2===g.questions.length-1) document.getElementById('emojiNext').textContent='🏆 Lihat Keputusan!';
+}
+function nextEmojiQ(){
+  const g=games[curGame]; emojiQ2++;
+  if(emojiQ2>=g.questions.length){ curScore=emojiScore2; goScreen('score'); renderScoreboard(); return; }
+  renderEmojiQ(g);
+}
+
+// ══ 7. SNAP! ══
+let snapStream2=[], snapIdx2=0, snapTarget2='', snapScore2=0, snapTimer2=30, snapInt2=null, snapStarted2=false, snapAnswered2=false;
+function launchSnap(g){
+  if(!g.questions?.length){ toast('⚠️ Tambah soalan dahulu!'); return; }
+  snapScore2=0; snapTimer2=30; snapStarted2=false; snapAnswered2=false; snapIdx2=0;
+  document.getElementById('snapTimer').textContent=30;
+  document.getElementById('snapScore').textContent=0;
+  document.getElementById('snapFeedback').classList.remove('show');
+  document.getElementById('snapStream').innerHTML='<div class="snap-item">▶ Tekan butang untuk mula!</div>';
+  document.getElementById('snapBtn').textContent='⚡ MULA!';
+  document.getElementById('snapTarget').innerHTML='Cari: <strong style="color:var(--yellow)">—</strong>';
+  goScreen('snap'); setMobNav('score');
+}
+function snapPress(){
+  const g=games[curGame];
+  if(!snapStarted2){
+    snapStarted2=true;
+    runSnapGame(g);
+    document.getElementById('snapBtn').textContent='⚡ SNAP!';
+    return;
+  }
+  const fb=document.getElementById('snapFeedback');
+  if(snapAnswered2) return;
+  const cur=snapStream2[snapIdx2];
+  if(cur&&cur===snapTarget2){
+    snapScore2+=(g.points||50); snapAnswered2=true;
+    fb.textContent='⚡ SNAP! +'+g.points+' mata!'; fb.className='feedback-bar show good';
+    document.getElementById('snapScore').textContent=snapScore2;
+  } else {
+    fb.textContent='❌ Bukan! Tunggu yang betul...'; fb.className='feedback-bar show bad';
+  }
+  setTimeout(()=>fb.classList.remove('show'),1000);
+}
+function runSnapGame(g){
+  const allWords=g.questions.flatMap(q=>q.opts.filter(Boolean));
+  const correctWords=g.questions.map(q=>q.opts[q.correct]);
+  snapTarget2=correctWords[Math.floor(Math.random()*correctWords.length)];
+  document.getElementById('snapTarget').innerHTML='Cari: <strong style="color:var(--yellow)">'+snapTarget2+'</strong>';
+  snapStream2=[...allWords].sort(()=>Math.random()-.5);
+  snapIdx2=0; snapAnswered2=false;
+  let pos=0;
+  if(!snapStream2.includes(snapTarget2)) snapStream2.splice(Math.floor(Math.random()*snapStream2.length),0,snapTarget2);
+  const stream=document.getElementById('snapStream');
+  function showNext(){
+    if(snapIdx2>=snapStream2.length) snapIdx2=0;
+    stream.innerHTML='<div class="snap-item">'+snapStream2[snapIdx2]+'</div>';
+    snapIdx2++;
+    if(!snapAnswered2) setTimeout(showNext, 900-Math.min(snapScore2*2,600));
+    else setTimeout(()=>{ snapAnswered2=false; runSnapGame(g); }, 1200);
+  }
+  showNext();
+  clearInterval(snapInt2);
+  snapInt2=setInterval(()=>{
+    snapTimer2--;
+    document.getElementById('snapTimer').textContent=snapTimer2;
+    if(snapTimer2<=0){ clearInterval(snapInt2); curScore=snapScore2; goScreen('score'); renderScoreboard(); }
+  },1000);
+}
+
+// ══ 8. POLL ══
+let pollQ2=0, pollVotes={}, pollVoted2=false;
+function launchPoll(g){
+  if(!g.questions?.length){ toast('⚠️ Tambah soalan dahulu!'); return; }
+  pollQ2=0; pollVotes={}; pollVoted2=false;
+  goScreen('poll'); setMobNav('score');
+  renderPollQ(g);
+}
+function renderPollQ(g){
+  const q=g.questions[pollQ2];
+  pollVoted2=false;
+  const opts=q.opts.filter(Boolean);
+  pollVotes={};
+  opts.forEach(o=>pollVotes[o]=0);
+  document.getElementById('pollQDisp').textContent=(pollQ2+1)+'/'+g.questions.length;
+  document.getElementById('pollQCard').innerHTML='<div class="q-card-q">'+q.q+'</div>';
+  document.getElementById('pollNext').style.display='none';
+  renderPollOpts(opts, false, 0);
+}
+function renderPollOpts(opts, voted, total){
+  const colors=['#FFD700','#FF4DA6','#3D9EFF','#00E676','#A855F7','#FF9500'];
+  document.getElementById('pollOptions').innerHTML=opts.map((o,i)=>{
+    const votes=pollVotes[o]||0;
+    const pct=total?Math.round(votes/total*100):0;
+    return`<div class="poll-opt${voted?' voted':''}" id="po${i}" onclick="votePoll('${o}',${i})">
+      <div class="poll-fill" style="width:${voted?pct:0}%;background:${colors[i%colors.length]}"></div>
+      <span class="poll-lbl">${o}</span>
+      ${voted?`<span class="poll-cnt">${votes} undi</span><span class="poll-pct">${pct}%</span>`:''}
+    </div>`;
+  }).join('');
+}
+function votePoll(opt, idx){
+  if(pollVoted2) return;
+  pollVoted2=true;
+  pollVotes[opt]=(pollVotes[opt]||0)+1;
+  // Simulate class votes
+  const g=games[curGame]; const q=g.questions[pollQ2];
+  const opts=q.opts.filter(Boolean);
+  opts.forEach(o=>{ if(o!==opt) pollVotes[o]=(pollVotes[o]||0)+Math.floor(Math.random()*8); });
+  const total=Object.values(pollVotes).reduce((a,b)=>a+b,0);
+  renderPollOpts(opts, true, total);
+  document.getElementById('pollNext').style.display='flex';
+  if(pollQ2===g.questions.length-1) document.getElementById('pollNext').textContent='🏆 Selesai!';
+}
+function nextPollQ(){
+  const g=games[curGame]; pollQ2++;
+  if(pollQ2>=g.questions.length){ toast('✅ Poll selesai! Terima kasih!'); goScreen('mygames'); return; }
+  renderPollQ(g);
+}
+
+// ══ 9. WORD BOMB ══
+let wbQ2=0, wbTimer2=60, wbInt2=null, wbWords2=[], wbStarted2=false;
+function launchWordBomb(g){
+  if(!g.questions?.length){ toast('⚠️ Tambah topik sebagai soalan!'); return; }
+  wbQ2=0; wbStarted2=false;
+  goScreen('wordbomb'); setMobNav('score');
+  renderWbQ(g);
+}
+function renderWbQ(g){
+  const q=g.questions[wbQ2];
+  wbWords2=[]; wbStarted2=false; wbTimer2=60;
+  clearInterval(wbInt2);
+  document.getElementById('wbTimer').textContent=60;
+  document.getElementById('wbCount').textContent=0;
+  document.getElementById('wbTopic').textContent=q.q;
+  document.getElementById('wbEntered').innerHTML='';
+  document.getElementById('wbFeedback').classList.remove('show');
+  document.getElementById('wbInp').value='';
+  document.getElementById('wbStartBtn').style.display='flex';
+  document.getElementById('wbNext').style.display='none';
+  document.getElementById('wbBomb').textContent='💣';
+}
+function startWordBomb(){
+  wbStarted2=true;
+  document.getElementById('wbStartBtn').style.display='none';
+  document.getElementById('wbInp').focus();
+  wbInt2=setInterval(()=>{
+    wbTimer2--;
+    document.getElementById('wbTimer').textContent=wbTimer2;
+    if(wbTimer2<=10) document.getElementById('wbBomb').textContent='💥';
+    if(wbTimer2<=0){ clearInterval(wbInt2); endWb(); }
+  },1000);
+}
+function wbSubmit(){
+  if(!wbStarted2) return;
+  const inp=document.getElementById('wbInp');
+  const word=inp.value.trim().toLowerCase();
+  if(!word) return;
+  const fb=document.getElementById('wbFeedback');
+  if(wbWords2.includes(word)){
+    fb.textContent='⚠️ Dah ada! Cuba lain.'; fb.className='feedback-bar show bad';
+    setTimeout(()=>fb.classList.remove('show'),1000);
+    inp.value=''; return;
+  }
+  wbWords2.push(word);
+  inp.value='';
+  document.getElementById('wbCount').textContent=wbWords2.length;
+  document.getElementById('wbEntered').innerHTML=wbWords2.map(w=>'<span class="wb-word">'+w+'</span>').join('');
+  fb.textContent='✅ +1 perkataan!'; fb.className='feedback-bar show good';
+  setTimeout(()=>fb.classList.remove('show'),800);
+}
+function endWb(){
+  const fb=document.getElementById('wbFeedback');
+  fb.textContent='⏰ Masa habis! '+wbWords2.length+' perkataan dikumpul!'; fb.className='feedback-bar show good';
+  const g=games[curGame];
+  document.getElementById('wbNext').style.display='flex';
+  wbQ2++;
+  if(wbQ2>=g.questions.length) document.getElementById('wbNext').textContent='🏆 Selesai!';
+}
+function nextWbQ(){
+  const g=games[curGame];
+  if(wbQ2>=g.questions.length){ toast('✅ Word Bomb selesai!'); goScreen('mygames'); return; }
+  renderWbQ(g);
+}
+
+// ══ 10. HUNT GAME ══
+let huntQ2=0, huntScore2=0, huntAnswered2=false;
+function launchHunt(g){
+  if(!g.questions?.length){ toast('⚠️ Tambah soalan dahulu!'); return; }
+  huntQ2=0; huntScore2=0;
+  goScreen('hunt'); setMobNav('score');
+  renderHuntQ(g);
+}
+function renderHuntQ(g){
+  const q=g.questions[huntQ2];
+  huntAnswered2=false;
+  document.getElementById('huntScore').textContent=huntScore2;
+  document.getElementById('huntQDisp').textContent=(huntQ2+1)+'/'+g.questions.length;
+  document.getElementById('huntClue').textContent='🔍 Clue: '+q.q;
+  document.getElementById('huntFeedback').classList.remove('show');
+  document.getElementById('huntNext').style.display='none';
+  const correct=q.opts[q.correct];
+  const allOpts=[correct,...q.opts.filter((_,i)=>i!==q.correct),...['🌟','🎯','🎮','🎪','🎨','🎭','🎬','🎤']].slice(0,16);
+  const shuffled=[...allOpts].sort(()=>Math.random()-.5);
+  const emoji=['🌟','🎯','🎮','🎪','🎨','🎭','🎬','🎤','🎵','🎸','🏆','🎲','🃏','🔮','🧩','💡'];
+  document.getElementById('huntGrid').innerHTML=shuffled.map((item,i)=>`
+    <div class="hunt-cell" id="hc${i}" onclick="pickHunt('${item}',${i},'${correct}')">
+      ${emoji[i%emoji.length]} <span style="font-size:.55em;display:block;color:var(--ink2);word-break:break-all;text-align:center">${item}</span>
+    </div>`).join('');
+}
+function pickHunt(val, idx, correct){
+  if(huntAnswered2) return; huntAnswered2=true;
+  const g=games[curGame]; const q=g.questions[huntQ2];
+  const fb=document.getElementById('huntFeedback');
+  if(val===correct){
+    huntScore2+=(g.points||50);
+    document.getElementById('hc'+idx).classList.add('correct-cell');
+    fb.textContent='🎉 Jumpa! +'+g.points+' mata'; fb.className='feedback-bar show good';
+  } else {
+    document.getElementById('hc'+idx).classList.add('wrong-cell');
+    fb.textContent='❌ Bukan! Cari lagi...'; fb.className='feedback-bar show bad';
+    huntAnswered2=false; return;
+  }
+  document.getElementById('huntScore').textContent=huntScore2;
+  document.getElementById('huntNext').style.display='flex';
+  if(huntQ2===g.questions.length-1) document.getElementById('huntNext').textContent='🏆 Lihat Keputusan!';
+}
+function nextHuntQ(){
+  const g=games[curGame]; huntQ2++;
+  if(huntQ2>=g.questions.length){ curScore=huntScore2; goScreen('score'); renderScoreboard(); return; }
+  renderHuntQ(g);
+}
+
+// ══ INIT ══
+document.addEventListener('DOMContentLoaded',()=>{
+  renderGameTypes();renderMyGames();renderQaList();
+  updateAnswerGrid('mcq');
+  setTimeout(()=>document.getElementById('splash').classList.add('out'),1800);
+});
+</script>
+</body>
+</html>
