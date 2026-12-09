@@ -1789,7 +1789,10 @@ function nextHuntQ(){
 // Guru = tuan rumah (menyimpan jawapan betul & skor). Pelajar hanya terima soalan.
 // Pengangkutan: Supabase Realtime Broadcast (tiada jadual, tiada data disimpan).
 // ══════════════════════════════════════
-const LIVE_TYPES=['mcq','tof'];
+const LIVE_KIND={mcq:'choice',tof:'choice',countdown:'choice',emoji:'choice',hunt:'choice',fillin:'text',speedtype:'text',ranking:'rank',poll:'poll',wordbomb:'words'};
+const LIVE_TYPES=Object.keys(LIVE_KIND);
+const normTxt=t=>String(t==null?'':t).toLowerCase().replace(/\s+/g,' ').trim();
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const GK_SB_URL='https://aowzftmdriukxbltjtpm.supabase.co';
 const GK_SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvd3pmdG1kcml1a3hibHRqdHBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NzAxOTQsImV4cCI6MjA5NDQ0NjE5NH0.17lKaGC-9jx1cDORx2btwfmzDYon3s3CN2dei2BM-Ac';
 const OPT_COL=['#e21b3c','#1368ce','#d89e00','#26890c'], OPT_SH=['▲','◆','●','■'];
@@ -1820,7 +1823,7 @@ async function liveStart(i){
   if(!g||!g.questions||!g.questions.length){toast('⚠️ Game tiada soalan');return}
   if(LV)liveEnd(true);
   const code=genCode();
-  LV={code,gi:i,g,players:{},phase:'lobby',qi:-1,answers:{},qStart:0,deadline:0,timer:0,tmr:null,net:null,res:{},dist:[],board:[],opts:[],q:'',correct:0};
+  LV={code,gi:i,g,kind:LIVE_KIND[g.type],words:{},order:[],ans:'',word:'',players:{},phase:'lobby',qi:-1,answers:{},qStart:0,deadline:0,timer:0,tmr:null,net:null,res:{},dist:[],board:[],opts:[],q:'',correct:0};
   goScreen('livehost');setMobNav('score');
   document.getElementById('lhBody').innerHTML='<div class="lv-lbl">Menyambung ke pelayan…</div>';
   try{ LV.net=await netOpen(code,lvHostMsg); }
@@ -1838,9 +1841,9 @@ function liveEnd(silent){
 }
 function lvSend(p){if(LV&&LV.net)LV.net.send(p)}
 function lvState(){
-  const s={t:'st',phase:LV.phase,qi:LV.qi,total:LV.g.questions.length,n:Object.keys(LV.players).length,name:LV.g.name};
-  if(LV.phase==='q'){s.q=LV.q;s.opts=LV.opts;s.timer=LV.timer;s.left=LV.timer?Math.max(0,Math.ceil((LV.deadline-Date.now())/1000)):0}
-  if(LV.phase==='reveal'){s.q=LV.q;s.opts=LV.opts;s.correct=LV.correct;s.res=LV.res}
+  const s={t:'st',phase:LV.phase,qi:LV.qi,total:LV.g.questions.length,n:Object.keys(LV.players).length,name:LV.g.name,kind:LV.kind};
+  if(LV.phase==='q'){s.q=LV.q;s.opts=LV.opts;s.word=LV.word;s.timer=LV.timer;s.left=LV.timer?Math.max(0,Math.ceil((LV.deadline-Date.now())/1000)):0}
+  if(LV.phase==='reveal'){s.q=LV.q;s.opts=LV.opts;s.correct=LV.kind==='text'?LV.ans:LV.kind==='rank'?LV.order:LV.correct;s.res=LV.res}
   if(LV.phase==='end'){s.res=LV.res;s.board=LV.board}
   return s;
 }
@@ -1862,10 +1865,20 @@ function lvHostMsg(m){
   } else if(m.t==='ans'){
     const p=LV.players[m.pid];
     if(!p||LV.phase!=='q'||m.qi!==LV.qi||LV.answers[m.pid])return;
-    const a=m.a; if(!Number.isInteger(a)||a<0||a>=LV.opts.length||!LV.opts[a])return;
-    LV.answers[m.pid]={a,t:Date.now()};
+    let rec=null;
+    if(LV.kind==='choice'||LV.kind==='poll'){const a=m.a;if(!Number.isInteger(a)||a<0||a>=LV.opts.length||!LV.opts[a])return;rec={a}}
+    else if(LV.kind==='text'){if(typeof m.s!=='string')return;rec={s:m.s.trim().slice(0,60)}}
+    else if(LV.kind==='rank'){const o=m.o;if(!Array.isArray(o)||o.length!==LV.opts.length||new Set(o).size!==o.length||!o.every(x=>Number.isInteger(x)&&x>=0&&x<LV.opts.length))return;rec={o}}
+    else return;
+    rec.t=Date.now();LV.answers[m.pid]=rec;
     lvRenderLight();
     if(Object.keys(LV.answers).length>=Object.keys(LV.players).length) setTimeout(()=>{if(LV&&LV.phase==='q')lvReveal()},800);
+  } else if(m.t==='w'){
+    if(!LV.players[m.pid]||LV.phase!=='q'||LV.kind!=='words'||m.qi!==LV.qi)return;
+    const w=normTxt(m.w).slice(0,30);if(!w)return;
+    const set=LV.words[m.pid]||(LV.words[m.pid]=[]);
+    if(set.length>=60||set.includes(w))return;
+    set.push(w);lvRenderLight();
   }
 }
 function lvNext(){
@@ -1875,10 +1888,15 @@ function lvNext(){
   const g=LV.g;
   if(LV.qi+1>=g.questions.length){lvEndGame();return}
   LV.qi++;const q=g.questions[LV.qi];
-  LV.phase='q';LV.answers={};LV.q=q.q;
-  LV.opts=g.type==='tof'?['Betul','Salah']:q.opts.map(o=>o||'');
-  LV.correct=q.correct;
-  LV.timer=g.timer>0?g.timer:0;LV.qStart=Date.now();LV.deadline=LV.timer?LV.qStart+LV.timer*1000:0;
+  LV.phase='q';LV.answers={};LV.words={};LV.q=q.q;LV.word='';LV.ans='';LV.order=[];LV.correct=q.correct;
+  let tm=g.timer>0?g.timer:0;
+  if(LV.kind==='choice')LV.opts=g.type==='tof'?['Betul','Salah']:q.opts.map(o=>o||'');
+  else if(LV.kind==='poll'){LV.opts=q.opts.map(o=>o||'');LV.correct=-1}
+  else if(LV.kind==='text'){LV.opts=[];LV.ans=q.opts[q.correct]||(g.type==='speedtype'?q.q:'');
+    if(g.type==='speedtype'){LV.word=LV.ans;LV.q='Taip perkataan ini dengan pantas:';tm=tm||30}}
+  else if(LV.kind==='rank'){LV.order=q.opts.filter(Boolean);LV.opts=shuf(LV.order);if(LV.order.length>1&&LV.opts.every((o,i)=>o===LV.order[i]))LV.opts.reverse()}
+  else if(LV.kind==='words'){LV.opts=[];tm=tm||60}
+  LV.timer=tm;LV.qStart=Date.now();LV.deadline=tm?LV.qStart+tm*1000:0;
   lvSend(lvState());lvRender();
   clearInterval(LV.tmr);
   LV.tmr=setInterval(()=>{
@@ -1891,12 +1909,17 @@ function lvReveal(){
   if(!LV||LV.phase!=='q')return;
   clearInterval(LV.tmr);
   const base=LV.g.points||50;LV.phase='reveal';
-  const dist=LV.opts.map(()=>0),res={};
+  const K=LV.kind,res={};
+  const dist=K==='choice'||K==='poll'?LV.opts.map(()=>0):[0,0,0];
+  const speed=a=>{if(!LV.timer)return base;const f=Math.max(0,1-(a.t-LV.qStart)/(LV.timer*1000));return Math.round(base*(0.5+0.5*f))};
   Object.entries(LV.players).forEach(([pid,p])=>{
-    const a=LV.answers[pid];let ok=false,pts=0;
-    if(a){dist[a.a]++;ok=a.a===LV.correct;
-      if(ok){pts=base;if(LV.timer){const f=Math.max(0,1-(a.t-LV.qStart)/(LV.timer*1000));pts=Math.round(base*(0.5+0.5*f))}}}
-    p.score+=pts;p.last=pts;res[pid]={a:a?a.a:-1,ok,pts,score:p.score};
+    const a=LV.answers[pid];let ok=false,pts=0,extra={};
+    if(K==='choice'){if(a){dist[a.a]++;ok=a.a===LV.correct;if(ok)pts=speed(a)};extra={a:a?a.a:-1}}
+    else if(K==='poll'){if(a)dist[a.a]++;extra={a:a?a.a:-1,voted:!!a}}
+    else if(K==='text'){if(a){ok=normTxt(a.s)===normTxt(LV.ans);if(ok)pts=speed(a);dist[ok?0:1]++}else dist[2]++;extra={a:a?0:-1}}
+    else if(K==='rank'){if(a){ok=a.o.every((x,i)=>LV.opts[x]===LV.order[i]);if(ok)pts=speed(a);dist[ok?0:1]++}else dist[2]++;extra={a:a?0:-1}}
+    else if(K==='words'){const n=(LV.words[pid]||[]).length;pts=n*10;ok=n>0;extra={a:n?0:-1,n}}
+    p.score+=pts;p.last=pts;res[pid]={ok,pts,score:p.score,...extra};
   });
   const sorted=Object.entries(LV.players).sort((x,y)=>y[1].score-x[1].score);
   sorted.forEach(([pid],i)=>{res[pid].rank=i+1});
@@ -1928,7 +1951,7 @@ function lvRenderLight(){
   const pl=document.getElementById('lhPlayers');
   if(pl&&LV.phase==='lobby')pl.innerHTML=Object.values(LV.players).map(p=>`<span class="lv-chip">${esc(p.name)}</span>`).join('')||'<span style="color:var(--ink4);font-size:13px">Menunggu pelajar sertai…</span>';
   const pc=document.getElementById('lhPCount');if(pc)pc.textContent=n;
-  const ac=document.getElementById('lhCount');if(ac)ac.textContent=Object.keys(LV.answers).length+' / '+n;
+  const ac=document.getElementById('lhCount');if(ac)ac.textContent=(LV.kind==='words'?Object.values(LV.words).reduce((t,w)=>t+w.length,0)+' perkataan':Object.keys(LV.answers).length+' / '+n);
 }
 function lvRender(){
   if(!LV)return;
@@ -1951,18 +1974,21 @@ function lvRender(){
       const el=document.getElementById('lhQr');if(el)el.innerHTML=svg;
     }).catch(()=>{const el=document.getElementById('lhQr');if(el)el.style.display='none'});
   } else if(LV.phase==='q'){
+    const K=LV.kind;
+    const body=(K==='choice'||K==='poll')?lvOptsHtml(false):K==='rank'?'<div class="lv-lbl">Pelajar menyusun urutan di telefon mereka 📱</div>':K==='text'&&LV.word?`<div class="lv-code" style="font-size:clamp(34px,8vw,64px);letter-spacing:4px">${esc(LV.word)}</div>`:K==='words'?'<div class="lv-lbl">Pelajar menaip perkataan berkaitan di telefon 📱</div>':'<div class="lv-lbl">Pelajar menaip jawapan di telefon 📱</div>';
     b.innerHTML=`<div class="lv-lbl">Soalan ${LV.qi+1} / ${g.questions.length} · Kod ${LV.code}</div>
       <div class="lv-timer" id="lhTimer">${LV.timer?Math.max(0,Math.ceil((LV.deadline-Date.now())/1000)):'∞'}</div>
-      <div class="lv-q">${esc(LV.q)}</div>${lvOptsHtml(false)}
-      <div class="lv-lbl">Telah menjawab: <span id="lhCount">0 / ${n}</span></div>
-      <div class="lv-bar"><button class="build-btn main" style="max-width:260px" onclick="lvReveal()">👁 Tunjuk Jawapan</button></div>`;
+      <div class="lv-q">${esc(LV.q)}</div>${body}
+      <div class="lv-lbl">${K==='words'?'Dikumpul':'Telah menjawab'}: <span id="lhCount">0</span></div>
+      <div class="lv-bar"><button class="build-btn main" style="max-width:260px" onclick="lvReveal()">${K==='words'||K==='poll'?'⏹ Tamat Masa / Tunjuk Keputusan':'👁 Tunjuk Jawapan'}</button></div>`;
     lvRenderLight();
   } else if(LV.phase==='reveal'){
-    const last=LV.qi+1>=g.questions.length;
+    const K=LV.kind,last=LV.qi+1>=g.questions.length,nn=Object.keys(LV.players).length;
+    const body=(K==='choice'||K==='poll')?lvOptsHtml(true):K==='text'?`<div class="lv-lbl">Jawapan betul</div><div class="lv-q" style="color:var(--green)">${esc(LV.ans)}</div><div class="lv-lbl">✅ ${LV.dist[0]} betul · ❌ ${LV.dist[1]} salah · ⏳ ${LV.dist[2]} tiada jawapan</div>`:K==='rank'?`<div class="lv-lbl">Urutan betul</div><div class="lv-q" style="color:var(--green)">${LV.order.map(esc).join(' → ')}</div><div class="lv-lbl">✅ ${LV.dist[0]} betul · ❌ ${LV.dist[1]} salah · ⏳ ${LV.dist[2]} tiada jawapan</div>`:`<div class="lv-lbl">Perkataan unik dikumpul (10 mata setiap satu)</div>`;
     b.innerHTML=`<div class="lv-lbl">Soalan ${LV.qi+1} / ${g.questions.length}</div>
-      <div class="lv-q">${esc(LV.q)}</div>${lvOptsHtml(true)}
+      <div class="lv-q">${esc(LV.q)}</div>${body}
       <div class="lv-lbl">🏆 Kedudukan Teratas</div>${lvBoardHtml(LV.board)}
-      <div class="lv-bar"><button class="build-btn main" style="max-width:260px" onclick="lvNext()">${last?'🏁 Keputusan Akhir':'➡ Soalan Seterusnya'}</button></div>`;
+      <div class="lv-bar"><button class="build-btn main" style="max-width:260px" onclick="lvNext()">${last?'🏁 Keputusan Akhir':'➡ Seterusnya'}</button></div>`;
   } else if(LV.phase==='end'){
     b.innerHTML=`<div style="font-size:56px">🏆</div><div class="sb-title">Keputusan Akhir</div><div class="sb-game-name">${esc(g.name||'')}</div>
       ${lvBoardHtml(LV.board)}
@@ -2003,15 +2029,40 @@ function ljMsg(m){
   if(m.t!=='st'||!LJ.joined)return;
   if(m.to&&m.to!==LJ.pid)return;
   if(m.phase==='closed'){LJ.st=m;ljRender();return}
-  if(m.phase==='q'&&m.qi!==LJ.qi){LJ.qi=m.qi;LJ.picked=null;LJ.deadline=m.timer?Date.now()+m.left*1000:0;clearInterval(LJ.tmr);
+  if(m.phase==='q'&&m.qi!==LJ.qi){LJ.qi=m.qi;LJ.picked=null;LJ.mywords=[];LJ.order=(m.opts||[]).map((_,i)=>i);LJ.sent=false;LJ.deadline=m.timer?Date.now()+m.left*1000:0;clearInterval(LJ.tmr);
     if(m.timer)LJ.tmr=setInterval(()=>{const el=document.getElementById('ljTimer');const left=Math.max(0,Math.ceil((LJ.deadline-Date.now())/1000));if(el)el.textContent=left;
-      if(left<=0){document.querySelectorAll('.lj-opt').forEach(b=>b.disabled=true)}},300)}
+      if(left<=0){document.querySelectorAll('.lj-opt,.lj-lock').forEach(b=>b.disabled=true)}},300)}
   LJ.st=m;ljRender();
 }
+function ljOpen(){return LJ&&LJ.st&&LJ.st.phase==='q'&&!(LJ.deadline&&Date.now()>LJ.deadline+500)}
 function ljPick(i){
-  if(!LJ||LJ.picked!==null||!LJ.st||LJ.st.phase!=='q')return;
-  if(LJ.deadline&&Date.now()>LJ.deadline+500)return;
+  if(!ljOpen()||LJ.picked!==null)return;
   LJ.picked=i;LJ.net.send({t:'ans',pid:LJ.pid,qi:LJ.st.qi,a:i});ljRender();
+}
+function ljSendText(){
+  if(!ljOpen()||LJ.picked!==null)return;
+  const el=document.getElementById('ljTxt');const v=el?el.value.trim():'';if(!v)return;
+  LJ.picked=0;LJ.net.send({t:'ans',pid:LJ.pid,qi:LJ.st.qi,s:v});ljRender();
+}
+function ljTypeCheck(el){
+  const st=LJ.st;if(!st||!st.word)return;
+  if(normTxt(el.value)===normTxt(st.word))ljSendText();
+}
+function ljMove(i,d){
+  if(!ljOpen()||LJ.picked!==null)return;const j=i+d;if(j<0||j>=LJ.order.length)return;
+  [LJ.order[i],LJ.order[j]]=[LJ.order[j],LJ.order[i]];ljRender();
+}
+function ljSendRank(){
+  if(!ljOpen()||LJ.picked!==null)return;
+  LJ.picked=0;LJ.net.send({t:'ans',pid:LJ.pid,qi:LJ.st.qi,o:LJ.order});ljRender();
+}
+function ljAddWord(){
+  if(!ljOpen())return;
+  const el=document.getElementById('ljTxt');const w=normTxt(el.value).slice(0,30);el.value='';el.focus();
+  if(!w||LJ.mywords.includes(w)||LJ.mywords.length>=60)return;
+  LJ.mywords.push(w);LJ.net.send({t:'w',pid:LJ.pid,qi:LJ.st.qi,w});
+  document.getElementById('ljWords').innerHTML=LJ.mywords.map(x=>`<span class="lv-chip">${esc(x)}</span>`).join('');
+  document.getElementById('ljWc').textContent=LJ.mywords.length;
 }
 function ljRender(){
   const b=document.getElementById('ljBody');if(!b||!LJ)return;
@@ -2027,20 +2078,32 @@ function ljRender(){
   if(!st||st.phase==='lobby'){b.innerHTML=card(`<div style="font-size:46px">✅</div><div class="sb-title" style="font-size:26px">Anda sudah masuk!</div><div class="lv-lbl">${esc(LJ.name)}</div><div style="color:var(--ink3);font-size:14px;margin-top:.6rem">Menunggu guru memulakan game…</div>`);return}
   if(st.phase==='closed'){b.innerHTML=card('<div style="font-size:46px">👋</div><div class="sb-title" style="font-size:26px">Sesi telah tamat</div><div style="color:var(--ink3);font-size:14px">Terima kasih kerana menyertai!</div>');return}
   if(st.phase==='q'){
-    const btns=st.opts.map((o,i)=>o?`<button class="lj-opt${LJ.picked===i?' picked':''}" style="background:${OPT_COL[i]}" ${LJ.picked!==null?'disabled':''} onclick="ljPick(${i})">${OPT_SH[i]}<br>${esc(o)}</button>`:'').join('');
+    const K=st.kind||'choice';let inner='';
+    const sent='<div class="feedback-bar show good">✔ Jawapan dihantar! Tunggu keputusan…</div>';
+    if(K==='choice'||K==='poll'){
+      inner=(LJ.picked!==null?sent:'')+'<div class="lj-opts">'+st.opts.map((o,i)=>o?`<button class="lj-opt${LJ.picked===i?' picked':''}" style="background:${OPT_COL[i]}" ${LJ.picked!==null?'disabled':''} onclick="ljPick(${i})">${OPT_SH[i]}<br>${esc(o)}</button>`:'').join('')+'</div>';
+    } else if(K==='text'){
+      inner=(st.word?`<div class="lv-code" style="font-size:34px;letter-spacing:3px;margin:.4rem 0">${esc(st.word)}</div>`:'')+
+        (LJ.picked!==null?sent:`<input class="inp lj-lock" id="ljTxt" autocomplete="off" autocapitalize="off" placeholder="Taip di sini…" style="text-align:center;font-size:20px" oninput="ljTypeCheck(this)" onkeydown="if(event.key==='Enter')ljSendText()">${st.word?'':'<button class="build-btn main lj-lock" onclick="ljSendText()">📤 Hantar Jawapan</button>'}`);
+    } else if(K==='rank'){
+      inner=(LJ.picked!==null?sent:'<div class="lv-lbl">Susun mengikut urutan yang betul</div>')+'<div style="display:flex;flex-direction:column;gap:.4rem;margin:.6rem 0">'+LJ.order.map((oi,i)=>`<div class="ps-player"><span class="rank-num">${i+1}</span><span class="ps-name">${esc(st.opts[oi])}</span>${LJ.picked!==null?'':`<button class="ps-add-btn" onclick="ljMove(${i},-1)">▲</button><button class="ps-add-btn" onclick="ljMove(${i},1)">▼</button>`}</div>`).join('')+'</div>'+(LJ.picked!==null?'':'<button class="build-btn main lj-lock" onclick="ljSendRank()">📤 Hantar Urutan</button>');
+    } else if(K==='words'){
+      inner=`<input class="inp lj-lock" id="ljTxt" autocomplete="off" autocapitalize="off" placeholder="Taip perkataan, tekan Enter" style="text-align:center;font-size:18px" onkeydown="if(event.key==='Enter')ljAddWord()"><button class="build-btn main lj-lock" onclick="ljAddWord()">➕ Tambah</button><div class="lv-lbl">Perkataan anda: <span id="ljWc">${(LJ.mywords||[]).length}</span></div><div class="lv-players" id="ljWords">${(LJ.mywords||[]).map(x=>`<span class="lv-chip">${esc(x)}</span>`).join('')}</div>`;
+    }
     b.innerHTML=`<div class="lj-card" style="max-width:520px"><div class="lv-lbl">Soalan ${st.qi+1} / ${st.total}${st.timer?` · ⏱ <span id="ljTimer">${Math.max(0,Math.ceil((LJ.deadline-Date.now())/1000))}</span>`:''}</div>
-      <div class="lv-q" style="font-size:20px">${esc(st.q)}</div>
-      ${LJ.picked!==null?'<div class="feedback-bar show good">✔ Jawapan dihantar! Tunggu keputusan…</div>':''}
-      <div class="lj-opts">${btns}</div></div>`;return}
+      <div class="lv-q" style="font-size:20px">${esc(st.q)}</div>${inner}</div>`;
+    return}
   if(st.phase==='reveal'){
-    const r=st.res&&st.res[LJ.pid];
+    const r=st.res&&st.res[LJ.pid],K=st.kind||'choice';
     if(!r){b.innerHTML=card('<div style="font-size:46px">⏳</div><div class="lv-lbl">Anda menyertai selepas soalan ini bermula. Tunggu soalan seterusnya.</div>');return}
-    const head=r.a<0?'⏰ Tiada jawapan':(r.ok?'🎉 Betul!':'❌ Salah');
+    if(K==='poll'){b.innerHTML=card(`<div style="font-size:46px">📢</div><div class="sb-title" style="font-size:26px">${r.voted?'Undi anda diterima!':'Anda tidak mengundi'}</div><div style="color:var(--ink3);font-size:14px;margin-top:.6rem">Lihat keputusan di skrin guru. Menunggu soalan seterusnya…</div>`);return}
+    const head=K==='words'?`📝 ${r.n||0} perkataan`:(r.a<0?'⏰ Tiada jawapan':(r.ok?'🎉 Betul!':'❌ Salah'));
+    const corr=K==='choice'?esc(st.opts[st.correct]):K==='text'?esc(st.correct):K==='rank'?(st.correct||[]).map(esc).join(' → '):'';
     b.innerHTML=card(`<div class="sb-title" style="font-size:30px;color:${r.ok?'var(--green)':'var(--red)'}">${head}</div>
-      ${r.ok?`<div class="sb-pts" style="font-size:30px">+${r.pts}</div>`:`<div style="color:var(--ink3);font-size:14px">Jawapan betul: <b>${esc(st.opts[st.correct])}</b></div>`}
+      ${r.ok?`<div class="sb-pts" style="font-size:30px">+${r.pts}</div>`:(corr?`<div style="color:var(--ink3);font-size:14px">Jawapan betul: <b>${corr}</b></div>`:'')}
       <div class="lv-lbl">Jumlah Skor</div><div class="sb-pts" style="font-size:34px">${r.score}</div>
       <div class="lv-lbl">Kedudukan</div><div class="sb-title" style="font-size:30px">#${r.rank}</div>
-      <div style="color:var(--ink3);font-size:13px;margin-top:.6rem">Menunggu soalan seterusnya…</div>`);return}
+      <div style="color:var(--ink3);font-size:13px;margin-top:.6rem">Menunggu seterusnya…</div>`);return}
   if(st.phase==='end'){
     const r=st.res&&st.res[LJ.pid];
     b.innerHTML=card(`<div style="font-size:56px">🏆</div><div class="sb-title" style="font-size:28px">Tamat!</div>
