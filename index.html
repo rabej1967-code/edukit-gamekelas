@@ -374,6 +374,36 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
   .opts-grid{grid-template-columns:1fr}
   .my-games-grid{grid-template-columns:1fr}
 }
+
+/* ══ KELAS LANGSUNG ══ */
+.joinmode .top,.joinmode .mob-nav{display:none!important}
+.lv-wrap{max-width:900px;margin:0 auto;text-align:center;padding:.5rem}
+.lv-code{font-family:'Fredoka One',cursive;font-size:clamp(44px,12vw,92px);letter-spacing:10px;color:var(--yellow);text-shadow:0 0 30px rgba(255,215,0,.35);line-height:1.1}
+.lv-lbl{font-size:12px;font-weight:800;color:var(--ink3);text-transform:uppercase;letter-spacing:.1em;margin:.6rem 0 .3rem}
+.lv-url{font-size:13px;color:var(--blue2);word-break:break-all;margin-bottom:.6rem}
+.lv-qr{background:#fff;border-radius:16px;padding:12px;display:inline-block;margin:.4rem 0}
+.lv-qr svg{display:block;width:min(260px,60vw);height:auto}
+.lv-players{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin:1rem 0;min-height:40px}
+.lv-chip{padding:5px 12px;border-radius:99px;background:var(--surf2);border:1px solid rgba(255,255,255,.1);font-size:13px;font-weight:700;color:var(--ink)}
+.lv-bar{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin:1rem 0}
+.lv-dist{display:grid;gap:.5rem;max-width:560px;margin:1rem auto;text-align:left}
+.lv-drow{position:relative;background:var(--surf2);border-radius:var(--rsm);padding:.6rem .9rem;font-weight:800;overflow:hidden;border:2px solid transparent}
+.lv-drow.ok{border-color:var(--green)}
+.lv-dfill{position:absolute;left:0;top:0;bottom:0;opacity:.22;border-radius:var(--rsm);transition:width .6s}
+.lv-drow span{position:relative;z-index:1}
+.lv-board{max-width:520px;margin:1rem auto;display:flex;flex-direction:column;gap:.4rem;text-align:left}
+.lv-timer{font-family:'Fredoka One',cursive;font-size:44px;color:var(--yellow)}
+.lj-card{max-width:420px;margin:2rem auto;background:var(--surf);border:1.5px solid rgba(255,255,255,.09);border-radius:var(--r);padding:1.4rem;text-align:center}
+.lj-opts{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:1rem}
+.lj-opt{min-height:96px;border-radius:var(--r);border:none;color:#fff;font-size:17px;font-weight:900;cursor:pointer;padding:.7rem;font-family:inherit;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.lj-opt:active{transform:translateY(3px);box-shadow:none}
+.lj-opt:disabled{opacity:.45}
+.lj-opt.picked{outline:4px solid #fff}
+body.big .q-card-q,body.big .lv-q{font-size:clamp(26px,5.5vw,46px)}
+body.big .opt-btn{font-size:22px;padding:1.4rem 1rem}
+.lv-q{font-size:clamp(20px,3.5vw,32px);font-weight:800;line-height:1.35;margin:.5rem 0 1rem}
+.turn-bar{display:flex;align-items:center;gap:.5rem;justify-content:center;margin-bottom:.75rem;font-size:13px;font-weight:800;color:var(--ink2)}
+.turn-bar .sel{width:auto;margin:0;min-width:160px}
 </style>
 </head>
 <body>
@@ -397,6 +427,8 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
   <button class="tbtn" onclick="goScreen('mygames')">📚 Game Saya</button>
   <button class="tbtn" onclick="goScreen('builder')" id="btnBuilder">✏️ Cipta Game</button>
   <div class="tsep"></div>
+  <button class="tbtn" onclick="toggleBig()" title="Teks besar">🔠 Besar</button>
+  <button class="tbtn hide-mob" onclick="toggleFull()" title="Skrin penuh">⛶ Skrin Penuh</button>
   <div class="t-score-live" id="livScore" style="display:none"><div class="tdot"></div><span id="livScoreTxt">Soalan 1</span></div>
   <button class="tbtn prim hide-mob" onclick="goScreen('builder')">+ Cipta Game Baru</button>
 </div>
@@ -549,6 +581,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
     </div>
   </div>
   <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+  <div class="turn-bar" id="turnBar" style="display:none"></div>
   <div class="feedback-bar" id="feedbackBar"></div>
   <div class="q-card" id="qCard"></div>
   <div class="opts-grid" id="optsGrid"></div>
@@ -571,6 +604,12 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
     </div>
   </div>
 </div>
+
+
+<!-- ══ KELAS LANGSUNG: GURU ══ -->
+<div class="screen" id="screen-livehost"><div class="lv-wrap" id="lhBody"></div></div>
+<!-- ══ KELAS LANGSUNG: PELAJAR ══ -->
+<div class="screen" id="screen-livejoin"><div id="ljBody"></div></div>
 
 </div><!-- end main -->
 </div><!-- end app -->
@@ -716,6 +755,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
     </div>
   </div>
   <div class="q-card" id="pollQCard" style="margin-bottom:.75rem"></div>
+  <div style="text-align:center;font-size:12px;color:var(--ink3);margin-bottom:.4rem">Tekan pilihan sekali bagi setiap tangan yang diangkat 🙋</div>
   <div class="poll-options" id="pollOptions"></div>
   <div style="text-align:center;margin-top:.75rem">
     <button class="next-btn" id="pollNext" style="display:none" onclick="nextPollQ()">Soalan Seterusnya ➡</button>
@@ -826,8 +866,11 @@ const SAMPLE_QS = [
 ];
 
 // ══ UTILS ══
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(m,d=2500){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),d)}
 function saveGames(){localStorage.setItem('gk_games',JSON.stringify(games))}
+function toggleBig(){document.body.classList.toggle('big')}
+function toggleFull(){const d=document;if(!d.fullscreenElement)d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen();else d.exitFullscreen&&d.exitFullscreen()}
 function themeColor(){return COLORS[curTheme]||COLORS.yellow}
 
 // ══ NAV ══
@@ -877,8 +920,9 @@ function renderMyGames(){
           <span>⏱ ${g.timer||20}s</span>
           <span>⭐ ${g.points||50} mata</span>
         </div>
-        <div class="mg-actions">
-          <button class="mg-btn play" onclick="event.stopPropagation();setupPlay(${i})">▶ Main</button>
+        <div class="mg-actions" style="flex-wrap:wrap">
+          <button class="mg-btn play" onclick="event.stopPropagation();setupPlay(${i})" title="Tayang di depan kelas; murid jawab secara lisan/manual dan guru tekan jawapan">📽 Depan Kelas</button>
+          ${LIVE_TYPES.includes(g.type)?`<button class="mg-btn play" style="background:var(--green);color:#003322" onclick="event.stopPropagation();liveStart(${i})" title="Pelajar jawab sendiri guna telefon (QR / kod)">📱 Telefon Pelajar</button>`:''}
           <button class="mg-btn edit" onclick="event.stopPropagation();editGame(${i})">✏</button>
           <button class="mg-btn del" onclick="event.stopPropagation();deleteGame(${i})">🗑</button>
         </div>
@@ -1001,7 +1045,7 @@ function setupPlay(idx){
 }
 function renderPlayerList(){
   document.getElementById('playerList').innerHTML=players.length
-    ?players.map((p,i)=>`<div class="ps-player"><span class="ps-avatar">${AVATARS[i%AVATARS.length]}</span><span class="ps-name">${p}</span><button class="ps-del" onclick="removePlayer(${i})">✕</button></div>`).join('')
+    ?players.map((p,i)=>`<div class="ps-player"><span class="ps-avatar">${AVATARS[i%AVATARS.length]}</span><span class="ps-name">${esc(p)}</span><button class="ps-del" onclick="removePlayer(${i})">✕</button></div>`).join('')
     :'<div style="font-size:12.5px;color:var(--ink4);text-align:center;padding:.75rem">Tambah nama murid atau terus main solo.</div>';
 }
 function addPlayer(){const inp=document.getElementById('playerInp');const nm=inp.value.trim();if(!nm)return;if(!players.includes(nm)){players.push(nm);playerScores[nm]=0;renderPlayerList()}inp.value='';inp.focus()}
@@ -1028,6 +1072,7 @@ function renderQuestion(){
   document.getElementById('scoreDisplay').textContent=curScore;
   document.getElementById('feedbackBar').classList.remove('show');
   document.getElementById('nextBtn').style.display='none';
+  renderTurnBar();
   // Question card
   document.getElementById('qCard').innerHTML=`<div class="q-card-num">Soalan ${curQ+1} daripada ${g.questions.length}</div><div class="q-card-q">${q.q}</div>`;
   // Options
@@ -1050,6 +1095,13 @@ function renderQuestion(){
     document.getElementById('timerDisplay').textContent='∞';
   }
 }
+function renderTurnBar(){
+  const tb=document.getElementById('turnBar');
+  if(!players.length){tb.style.display='none';return}
+  tb.style.display='flex';
+  const cur=curPlayer%players.length;
+  tb.innerHTML='🎯 Giliran menjawab: <select class="sel" onchange="curPlayer=+this.value">'+players.map((p,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(p)}</option>`).join('')+'</select>';
+}
 function pickAnswer(idx){
   if(answered)return;
   answered=true;clearInterval(timerInt);
@@ -1067,6 +1119,7 @@ function pickAnswer(idx){
   if(idx===correct){curScore+=g.points;document.getElementById('scoreDisplay').textContent=curScore;fb.textContent='🎉 Betul! +'+g.points+' mata';fb.className='feedback-bar show good'}
   else{fb.textContent='❌ Salah! Jawapan betul: '+q.opts[correct];fb.className='feedback-bar show bad'}
   document.getElementById('nextBtn').style.display='';
+  const tsel=document.querySelector('#turnBar select');if(tsel)tsel.disabled=true;
   if(curQ===g.questions.length-1) document.getElementById('nextBtn').textContent='🏆 Lihat Keputusan!';
 }
 function timeUp(){
@@ -1102,7 +1155,7 @@ function renderScoreboard(){
     sbList.innerHTML=sorted.map((p,i)=>`<div class="sb-row${i===0?' me':''}">
       <span class="sb-pos ${i===0?'g':i===1?'s':i===2?'b':''}">${medals[i]||i+1}</span>
       <span class="sb-avatar">${AVATARS[players.indexOf(p.name)%AVATARS.length]}</span>
-      <div><div class="sb-name">${p.name}</div>${i===0?'<span class="sb-badge">🏆 Pemenang!</span>':''}</div>
+      <div><div class="sb-name">${esc(p.name)}</div>${i===0?'<span class="sb-badge">🏆 Pemenang!</span>':''}</div>
       <span class="sb-pts">${p.score}</span>
     </div>`).join('');
   }
@@ -1594,21 +1647,19 @@ function renderPollOpts(opts, voted, total){
   document.getElementById('pollOptions').innerHTML=opts.map((o,i)=>{
     const votes=pollVotes[o]||0;
     const pct=total?Math.round(votes/total*100):0;
-    return`<div class="poll-opt${voted?' voted':''}" id="po${i}" onclick="votePoll('${o}',${i})">
+    return`<div class="poll-opt${voted?' voted':''}" id="po${i}" onclick="votePoll(this.dataset.o,${i})" data-o="${esc(o)}">
       <div class="poll-fill" style="width:${voted?pct:0}%;background:${colors[i%colors.length]}"></div>
-      <span class="poll-lbl">${o}</span>
+      <span class="poll-lbl">${esc(o)}</span>
       ${voted?`<span class="poll-cnt">${votes} undi</span><span class="poll-pct">${pct}%</span>`:''}
     </div>`;
   }).join('');
 }
 function votePoll(opt, idx){
-  if(pollVoted2) return;
+  // Undian sebenar: tekan sekali bagi setiap tangan yang diangkat di kelas
   pollVoted2=true;
   pollVotes[opt]=(pollVotes[opt]||0)+1;
-  // Simulate class votes
   const g=games[curGame]; const q=g.questions[pollQ2];
   const opts=q.opts.filter(Boolean);
-  opts.forEach(o=>{ if(o!==opt) pollVotes[o]=(pollVotes[o]||0)+Math.floor(Math.random()*8); });
   const total=Object.values(pollVotes).reduce((a,b)=>a+b,0);
   renderPollOpts(opts, true, total);
   document.getElementById('pollNext').style.display='flex';
@@ -1733,11 +1784,277 @@ function nextHuntQ(){
   renderHuntQ(g);
 }
 
+// ══════════════════════════════════════
+// KELAS LANGSUNG — pelajar jawab guna telefon (QR / kod)
+// Guru = tuan rumah (menyimpan jawapan betul & skor). Pelajar hanya terima soalan.
+// Pengangkutan: Supabase Realtime Broadcast (tiada jadual, tiada data disimpan).
+// ══════════════════════════════════════
+const LIVE_TYPES=['mcq','tof'];
+const GK_SB_URL='https://aowzftmdriukxbltjtpm.supabase.co';
+const GK_SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvd3pmdG1kcml1a3hibHRqdHBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NzAxOTQsImV4cCI6MjA5NDQ0NjE5NH0.17lKaGC-9jx1cDORx2btwfmzDYon3s3CN2dei2BM-Ac';
+const OPT_COL=['#e21b3c','#1368ce','#d89e00','#26890c'], OPT_SH=['▲','◆','●','■'];
+let LV=null, LJ=null;
+
+function loadScriptOnce(src){return new Promise((res,rej)=>{
+  if(document.querySelector('script[src="'+src+'"]')){res();return}
+  const e=document.createElement('script');e.src=src;e.onload=()=>res();e.onerror=()=>rej(new Error('load '+src));document.head.appendChild(e)})}
+
+async function netOpen(code,onMsg){
+  if(window.__GK_FAKE_NET) return window.__GK_FAKE_NET(code,onMsg);
+  await loadScriptOnce('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
+  const sb=window.supabase.createClient(GK_SB_URL,GK_SB_KEY,{realtime:{params:{eventsPerSecond:20}}});
+  const ch=sb.channel('gk-'+code,{config:{broadcast:{self:false,ack:false}}});
+  ch.on('broadcast',{event:'m'},({payload})=>{try{onMsg(payload)}catch(e){console.error(e)}});
+  await new Promise((res,rej)=>{
+    const to=setTimeout(()=>rej(new Error('timeout')),10000);
+    ch.subscribe(st=>{ if(st==='SUBSCRIBED'){clearTimeout(to);res()} else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(to);rej(new Error(st))} });
+  });
+  return {send:p=>ch.send({type:'broadcast',event:'m',payload:p}), close:()=>{try{sb.removeChannel(ch)}catch(e){}}};
+}
+function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';const a=new Uint32Array(6);crypto.getRandomValues(a);let c='';a.forEach(n=>c+=A[n%A.length]);return c}
+function joinUrl(code){return location.origin+location.pathname+'?join='+code}
+
+// ───────── GURU (HOST) ─────────
+async function liveStart(i){
+  const g=games[i];
+  if(!g||!g.questions||!g.questions.length){toast('⚠️ Game tiada soalan');return}
+  if(LV)liveEnd(true);
+  const code=genCode();
+  LV={code,gi:i,g,players:{},phase:'lobby',qi:-1,answers:{},qStart:0,deadline:0,timer:0,tmr:null,net:null,res:{},dist:[],board:[],opts:[],q:'',correct:0};
+  goScreen('livehost');setMobNav('score');
+  document.getElementById('lhBody').innerHTML='<div class="lv-lbl">Menyambung ke pelayan…</div>';
+  try{ LV.net=await netOpen(code,lvHostMsg); }
+  catch(e){ LV=null;
+    document.getElementById('lhBody').innerHTML='<div class="lv-lbl" style="color:var(--red)">❌ Gagal sambung ke pelayan masa nyata. Semak internet dan cuba lagi.</div><div class="lv-bar"><button class="tbtn" onclick="goScreen(\'mygames\')">← Kembali</button></div>';
+    return }
+  lvRender();
+}
+function liveEnd(silent){
+  if(!LV)return;
+  clearInterval(LV.tmr);
+  try{LV.net&&LV.net.send({t:'st',phase:'closed'});LV.net&&LV.net.close()}catch(e){}
+  LV=null;
+  if(!silent){goScreen('mygames');setMobNav('mygames')}
+}
+function lvSend(p){if(LV&&LV.net)LV.net.send(p)}
+function lvState(){
+  const s={t:'st',phase:LV.phase,qi:LV.qi,total:LV.g.questions.length,n:Object.keys(LV.players).length,name:LV.g.name};
+  if(LV.phase==='q'){s.q=LV.q;s.opts=LV.opts;s.timer=LV.timer;s.left=LV.timer?Math.max(0,Math.ceil((LV.deadline-Date.now())/1000)):0}
+  if(LV.phase==='reveal'){s.q=LV.q;s.opts=LV.opts;s.correct=LV.correct;s.res=LV.res}
+  if(LV.phase==='end'){s.res=LV.res;s.board=LV.board}
+  return s;
+}
+function lvHostMsg(m){
+  if(!LV||!m||typeof m!=='object')return;
+  if(m.t==='join'){
+    const pid=String(m.pid||'').slice(0,40);
+    let name=String(m.name||'').replace(/\s+/g,' ').trim().slice(0,20);
+    if(!pid||!name)return;
+    if(!LV.players[pid]){
+      if(Object.keys(LV.players).length>=80){lvSend({t:'full',pid});return}
+      const taken=Object.values(LV.players).map(p=>p.name);
+      let nm=name,k=2;while(taken.includes(nm))nm=name+' '+(k++);
+      LV.players[pid]={name:nm,score:0,last:0};
+    }
+    lvSend({t:'joined',pid,name:LV.players[pid].name});
+    lvSend({...lvState(),to:pid});
+    lvRenderLight();
+  } else if(m.t==='ans'){
+    const p=LV.players[m.pid];
+    if(!p||LV.phase!=='q'||m.qi!==LV.qi||LV.answers[m.pid])return;
+    const a=m.a; if(!Number.isInteger(a)||a<0||a>=LV.opts.length||!LV.opts[a])return;
+    LV.answers[m.pid]={a,t:Date.now()};
+    lvRenderLight();
+    if(Object.keys(LV.answers).length>=Object.keys(LV.players).length) setTimeout(()=>{if(LV&&LV.phase==='q')lvReveal()},800);
+  }
+}
+function lvNext(){
+  if(!LV)return;
+  if(LV.phase!=='lobby'&&LV.phase!=='reveal')return;
+  if(LV.phase==='lobby'&&!Object.keys(LV.players).length){toast('⚠️ Belum ada pelajar sertai');return}
+  const g=LV.g;
+  if(LV.qi+1>=g.questions.length){lvEndGame();return}
+  LV.qi++;const q=g.questions[LV.qi];
+  LV.phase='q';LV.answers={};LV.q=q.q;
+  LV.opts=g.type==='tof'?['Betul','Salah']:q.opts.map(o=>o||'');
+  LV.correct=q.correct;
+  LV.timer=g.timer>0?g.timer:0;LV.qStart=Date.now();LV.deadline=LV.timer?LV.qStart+LV.timer*1000:0;
+  lvSend(lvState());lvRender();
+  clearInterval(LV.tmr);
+  LV.tmr=setInterval(()=>{
+    if(!LV||LV.phase!=='q'){return}
+    const el=document.getElementById('lhTimer');
+    if(LV.timer){const left=Math.max(0,Math.ceil((LV.deadline-Date.now())/1000));if(el)el.textContent=left;if(left<=0)lvReveal()}
+  },250);
+}
+function lvReveal(){
+  if(!LV||LV.phase!=='q')return;
+  clearInterval(LV.tmr);
+  const base=LV.g.points||50;LV.phase='reveal';
+  const dist=LV.opts.map(()=>0),res={};
+  Object.entries(LV.players).forEach(([pid,p])=>{
+    const a=LV.answers[pid];let ok=false,pts=0;
+    if(a){dist[a.a]++;ok=a.a===LV.correct;
+      if(ok){pts=base;if(LV.timer){const f=Math.max(0,1-(a.t-LV.qStart)/(LV.timer*1000));pts=Math.round(base*(0.5+0.5*f))}}}
+    p.score+=pts;p.last=pts;res[pid]={a:a?a.a:-1,ok,pts,score:p.score};
+  });
+  const sorted=Object.entries(LV.players).sort((x,y)=>y[1].score-x[1].score);
+  sorted.forEach(([pid],i)=>{res[pid].rank=i+1});
+  LV.dist=dist;LV.res=res;LV.board=sorted.slice(0,5).map(([,p])=>({name:p.name,score:p.score}));
+  lvSend(lvState());lvRender();
+}
+function lvEndGame(){
+  clearInterval(LV.tmr);LV.phase='end';
+  const sorted=Object.entries(LV.players).sort((x,y)=>y[1].score-x[1].score);
+  const res={};sorted.forEach(([pid,p],i)=>{res[pid]={score:p.score,rank:i+1}});
+  LV.res=res;LV.board=sorted.slice(0,10).map(([,p])=>({name:p.name,score:p.score}));
+  lvSend(lvState());lvRender();
+}
+function lvBoardHtml(list){
+  const med=['🥇','🥈','🥉'];
+  return '<div class="lv-board">'+list.map((p,i)=>`<div class="sb-row${i===0?' me':''}"><span class="sb-pos ${i===0?'g':i===1?'s':i===2?'b':''}">${med[i]||i+1}</span><div class="sb-name">${esc(p.name)}</div><span class="sb-pts">${p.score}</span></div>`).join('')+'</div>';
+}
+function lvOptsHtml(showDist){
+  const tot=LV.dist.reduce((a,b)=>a+b,0)||1;
+  return '<div class="lv-dist">'+LV.opts.map((o,i)=>{
+    if(!o)return '';
+    const pct=showDist?Math.round(LV.dist[i]/tot*100):0;
+    const ok=showDist&&i===LV.correct;
+    return `<div class="lv-drow${ok?' ok':''}"><div class="lv-dfill" style="width:${pct}%;background:${OPT_COL[i]}"></div><span>${OPT_SH[i]} ${esc(o)}${ok?' ✅':''}${showDist?' — '+LV.dist[i]+' ('+pct+'%)':''}</span></div>`}).join('')+'</div>';
+}
+function lvRenderLight(){
+  if(!LV)return;
+  const n=Object.keys(LV.players).length;
+  const pl=document.getElementById('lhPlayers');
+  if(pl&&LV.phase==='lobby')pl.innerHTML=Object.values(LV.players).map(p=>`<span class="lv-chip">${esc(p.name)}</span>`).join('')||'<span style="color:var(--ink4);font-size:13px">Menunggu pelajar sertai…</span>';
+  const pc=document.getElementById('lhPCount');if(pc)pc.textContent=n;
+  const ac=document.getElementById('lhCount');if(ac)ac.textContent=Object.keys(LV.answers).length+' / '+n;
+}
+function lvRender(){
+  if(!LV)return;
+  const b=document.getElementById('lhBody'),g=LV.g,n=Object.keys(LV.players).length;
+  if(LV.phase==='lobby'){
+    const url=joinUrl(LV.code);
+    b.innerHTML=`<div class="lv-lbl">${esc(g.name||'Game')} — Sertai di telefon anda</div>
+      <div class="lv-lbl">Imbas QR atau buka pautan dan masukkan kod</div>
+      <div class="lv-qr" id="lhQr" style="min-width:120px;min-height:120px"></div>
+      <div class="lv-url">${esc(url)}</div>
+      <div class="lv-lbl">Kod Sertai</div><div class="lv-code">${LV.code}</div>
+      <div class="lv-lbl">👥 Pelajar sertai: <span id="lhPCount">${n}</span></div>
+      <div class="lv-players" id="lhPlayers"></div>
+      <div class="lv-bar"><button class="build-btn main" style="max-width:260px" onclick="lvNext()">🚀 Mulakan Game</button><button class="build-btn sec" style="max-width:160px;margin-top:0" onclick="liveEnd()">✕ Batal</button></div>`;
+    lvRenderLight();
+    loadScriptOnce('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js').then(()=>{
+      const q=qrcode(0,'M');q.addData(url);q.make();
+      let svg=q.createSvgTag(6,0);
+      svg=svg.replace(/width="(\d+)" height="(\d+)"/,(m,w,h)=>`viewBox="0 0 ${w} ${h}"`);
+      const el=document.getElementById('lhQr');if(el)el.innerHTML=svg;
+    }).catch(()=>{const el=document.getElementById('lhQr');if(el)el.style.display='none'});
+  } else if(LV.phase==='q'){
+    b.innerHTML=`<div class="lv-lbl">Soalan ${LV.qi+1} / ${g.questions.length} · Kod ${LV.code}</div>
+      <div class="lv-timer" id="lhTimer">${LV.timer?Math.max(0,Math.ceil((LV.deadline-Date.now())/1000)):'∞'}</div>
+      <div class="lv-q">${esc(LV.q)}</div>${lvOptsHtml(false)}
+      <div class="lv-lbl">Telah menjawab: <span id="lhCount">0 / ${n}</span></div>
+      <div class="lv-bar"><button class="build-btn main" style="max-width:260px" onclick="lvReveal()">👁 Tunjuk Jawapan</button></div>`;
+    lvRenderLight();
+  } else if(LV.phase==='reveal'){
+    const last=LV.qi+1>=g.questions.length;
+    b.innerHTML=`<div class="lv-lbl">Soalan ${LV.qi+1} / ${g.questions.length}</div>
+      <div class="lv-q">${esc(LV.q)}</div>${lvOptsHtml(true)}
+      <div class="lv-lbl">🏆 Kedudukan Teratas</div>${lvBoardHtml(LV.board)}
+      <div class="lv-bar"><button class="build-btn main" style="max-width:260px" onclick="lvNext()">${last?'🏁 Keputusan Akhir':'➡ Soalan Seterusnya'}</button></div>`;
+  } else if(LV.phase==='end'){
+    b.innerHTML=`<div style="font-size:56px">🏆</div><div class="sb-title">Keputusan Akhir</div><div class="sb-game-name">${esc(g.name||'')}</div>
+      ${lvBoardHtml(LV.board)}
+      <div class="lv-bar"><button class="build-btn sec" style="max-width:200px" onclick="liveEnd()">✔ Tamat</button></div>`;
+  }
+}
+
+// ───────── PELAJAR (JOIN) ─────────
+function ljInit(code){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+  LJ={code,pid:'',name:'',net:null,joined:false,st:null,picked:null,qi:-1,deadline:0,tmr:null,err:'',busy:false};
+  let pid='';try{pid=sessionStorage.getItem('gk_pid_'+code)||''}catch(e){}
+  if(!pid){pid=Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>x.toString(16).padStart(2,'0')).join('');try{sessionStorage.setItem('gk_pid_'+code,pid)}catch(e){}}
+  LJ.pid=pid;
+  try{LJ.name=sessionStorage.getItem('gk_nm')||''}catch(e){}
+  goScreen('livejoin');ljRender();
+  let was=false;try{was=sessionStorage.getItem('gk_j_'+code)==='1'}catch(e){}
+  if(was&&LJ.name&&code.length===6)ljJoin();
+}
+async function ljJoin(){
+  if(!LJ||LJ.busy)return;
+  const ci=document.getElementById('ljCode'),ni=document.getElementById('ljName');
+  if(ci)LJ.code=ci.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+  if(ni)LJ.name=ni.value.trim().slice(0,20);
+  if(LJ.code.length!==6){LJ.err='Kod mesti 6 aksara';ljRender();return}
+  if(!LJ.name){LJ.err='Sila taip nama anda';ljRender();return}
+  try{sessionStorage.setItem('gk_nm',LJ.name)}catch(e){}
+  LJ.busy=true;LJ.err='';ljRender();
+  try{LJ.net=await netOpen(LJ.code,ljMsg)}
+  catch(e){LJ.busy=false;LJ.err='Gagal sambung. Semak internet.';ljRender();return}
+  LJ.net.send({t:'join',pid:LJ.pid,name:LJ.name});
+  setTimeout(()=>{if(LJ&&!LJ.joined){LJ.busy=false;LJ.err='Tiada respons. Pastikan kod betul dan guru sudah membuka sesi.';try{LJ.net.close()}catch(e){};LJ.net=null;ljRender()}},7000);
+}
+function ljMsg(m){
+  if(!LJ||!m||typeof m!=='object')return;
+  if(m.t==='joined'&&m.pid===LJ.pid){LJ.joined=true;LJ.busy=false;if(m.name)LJ.name=m.name;try{sessionStorage.setItem('gk_j_'+LJ.code,'1')}catch(e){}ljRender();return}
+  if(m.t==='full'&&m.pid===LJ.pid){LJ.busy=false;LJ.err='Sesi penuh (maksimum 80 pelajar).';ljRender();return}
+  if(m.t!=='st'||!LJ.joined)return;
+  if(m.to&&m.to!==LJ.pid)return;
+  if(m.phase==='closed'){LJ.st=m;ljRender();return}
+  if(m.phase==='q'&&m.qi!==LJ.qi){LJ.qi=m.qi;LJ.picked=null;LJ.deadline=m.timer?Date.now()+m.left*1000:0;clearInterval(LJ.tmr);
+    if(m.timer)LJ.tmr=setInterval(()=>{const el=document.getElementById('ljTimer');const left=Math.max(0,Math.ceil((LJ.deadline-Date.now())/1000));if(el)el.textContent=left;
+      if(left<=0){document.querySelectorAll('.lj-opt').forEach(b=>b.disabled=true)}},300)}
+  LJ.st=m;ljRender();
+}
+function ljPick(i){
+  if(!LJ||LJ.picked!==null||!LJ.st||LJ.st.phase!=='q')return;
+  if(LJ.deadline&&Date.now()>LJ.deadline+500)return;
+  LJ.picked=i;LJ.net.send({t:'ans',pid:LJ.pid,qi:LJ.st.qi,a:i});ljRender();
+}
+function ljRender(){
+  const b=document.getElementById('ljBody');if(!b||!LJ)return;
+  const st=LJ.st;
+  const card=h=>`<div class="lj-card">${h}</div>`;
+  if(!LJ.joined){
+    b.innerHTML=card(`<div style="font-size:46px">🎮</div><div class="sb-title" style="font-size:28px">GameKelas</div>
+      <div class="lv-lbl">Kod Sertai</div><input class="inp" id="ljCode" maxlength="6" value="${esc(LJ.code)}" style="text-align:center;font-size:26px;letter-spacing:6px;font-weight:900;text-transform:uppercase" autocomplete="off">
+      <div class="lv-lbl">Nama Anda</div><input class="inp" id="ljName" maxlength="20" value="${esc(LJ.name)}" placeholder="cth: Ali Imran" style="text-align:center;font-size:18px" onkeydown="if(event.key==='Enter')ljJoin()">
+      ${LJ.err?`<div class="feedback-bar show bad">${esc(LJ.err)}</div>`:''}
+      <button class="build-btn main" onclick="ljJoin()" ${LJ.busy?'disabled':''}>${LJ.busy?'⏳ Menyambung…':'🚀 Sertai'}</button>`);
+    return}
+  if(!st||st.phase==='lobby'){b.innerHTML=card(`<div style="font-size:46px">✅</div><div class="sb-title" style="font-size:26px">Anda sudah masuk!</div><div class="lv-lbl">${esc(LJ.name)}</div><div style="color:var(--ink3);font-size:14px;margin-top:.6rem">Menunggu guru memulakan game…</div>`);return}
+  if(st.phase==='closed'){b.innerHTML=card('<div style="font-size:46px">👋</div><div class="sb-title" style="font-size:26px">Sesi telah tamat</div><div style="color:var(--ink3);font-size:14px">Terima kasih kerana menyertai!</div>');return}
+  if(st.phase==='q'){
+    const btns=st.opts.map((o,i)=>o?`<button class="lj-opt${LJ.picked===i?' picked':''}" style="background:${OPT_COL[i]}" ${LJ.picked!==null?'disabled':''} onclick="ljPick(${i})">${OPT_SH[i]}<br>${esc(o)}</button>`:'').join('');
+    b.innerHTML=`<div class="lj-card" style="max-width:520px"><div class="lv-lbl">Soalan ${st.qi+1} / ${st.total}${st.timer?` · ⏱ <span id="ljTimer">${Math.max(0,Math.ceil((LJ.deadline-Date.now())/1000))}</span>`:''}</div>
+      <div class="lv-q" style="font-size:20px">${esc(st.q)}</div>
+      ${LJ.picked!==null?'<div class="feedback-bar show good">✔ Jawapan dihantar! Tunggu keputusan…</div>':''}
+      <div class="lj-opts">${btns}</div></div>`;return}
+  if(st.phase==='reveal'){
+    const r=st.res&&st.res[LJ.pid];
+    if(!r){b.innerHTML=card('<div style="font-size:46px">⏳</div><div class="lv-lbl">Anda menyertai selepas soalan ini bermula. Tunggu soalan seterusnya.</div>');return}
+    const head=r.a<0?'⏰ Tiada jawapan':(r.ok?'🎉 Betul!':'❌ Salah');
+    b.innerHTML=card(`<div class="sb-title" style="font-size:30px;color:${r.ok?'var(--green)':'var(--red)'}">${head}</div>
+      ${r.ok?`<div class="sb-pts" style="font-size:30px">+${r.pts}</div>`:`<div style="color:var(--ink3);font-size:14px">Jawapan betul: <b>${esc(st.opts[st.correct])}</b></div>`}
+      <div class="lv-lbl">Jumlah Skor</div><div class="sb-pts" style="font-size:34px">${r.score}</div>
+      <div class="lv-lbl">Kedudukan</div><div class="sb-title" style="font-size:30px">#${r.rank}</div>
+      <div style="color:var(--ink3);font-size:13px;margin-top:.6rem">Menunggu soalan seterusnya…</div>`);return}
+  if(st.phase==='end'){
+    const r=st.res&&st.res[LJ.pid];
+    b.innerHTML=card(`<div style="font-size:56px">🏆</div><div class="sb-title" style="font-size:28px">Tamat!</div>
+      ${r?`<div class="lv-lbl">Skor Akhir</div><div class="sb-pts" style="font-size:36px">${r.score}</div><div class="lv-lbl">Kedudukan</div><div class="sb-title" style="font-size:34px">#${r.rank}</div>`:''}
+      <div class="lv-lbl">Top 3</div>${(st.board||[]).slice(0,3).map((p,i)=>`<div style="font-weight:800;margin:.2rem 0">${['🥇','🥈','🥉'][i]} ${esc(p.name)} — ${p.score}</div>`).join('')}`);return}
+}
+
 // ══ INIT ══
 document.addEventListener('DOMContentLoaded',()=>{
   renderGameTypes();renderMyGames();renderQaList();
   updateAnswerGrid('mcq');
   setTimeout(()=>document.getElementById('splash').classList.add('out'),1800);
+  const jp=new URLSearchParams(location.search).get('join');
+  if(jp){document.body.classList.add('joinmode');ljInit(jp)}
 });
 </script>
 </body>
