@@ -404,6 +404,18 @@ body.big .opt-btn{font-size:22px;padding:1.4rem 1rem}
 .lv-q{font-size:clamp(20px,3.5vw,32px);font-weight:800;line-height:1.35;margin:.5rem 0 1rem}
 .turn-bar{display:flex;align-items:center;gap:.5rem;justify-content:center;margin-bottom:.75rem;font-size:13px;font-weight:800;color:var(--ink2)}
 .turn-bar .sel{width:auto;margin:0;min-width:160px}
+.mode-info{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;max-width:760px;margin:0 auto 1.5rem;text-align:left}
+.mode-box{background:var(--surf);border:1.5px solid rgba(255,255,255,.09);border-radius:var(--r);padding:.9rem 1rem}
+.mode-box b{display:block;font-family:'Fredoka One',cursive;font-size:16px;margin-bottom:.25rem}
+.mode-box.ph{border-color:rgba(0,230,118,.4)}.mode-box.ph b{color:var(--green)}
+.mode-box.fr{border-color:rgba(255,215,0,.4)}.mode-box.fr b{color:var(--yellow)}
+.mode-box span{font-size:12px;color:var(--ink3);line-height:1.55;display:block}
+.gtype-modes{display:flex;gap:.25rem;justify-content:center;flex-wrap:wrap;margin-top:.5rem}
+.gm{font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:99px}
+.gm.ph{background:rgba(0,230,118,.15);color:var(--green)}.gm.fr{background:rgba(255,215,0,.15);color:var(--yellow)}
+.mode-hint{font-size:11.5px;font-weight:700;padding:.45rem .7rem;border-radius:var(--rsm);margin-bottom:.6rem;line-height:1.5}
+.mode-hint.ph{background:rgba(0,230,118,.1);color:var(--green)}.mode-hint.fr{background:rgba(255,215,0,.1);color:var(--yellow)}
+@media(max-width:600px){.mode-info{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -455,6 +467,10 @@ body.big .opt-btn{font-size:22px;padding:1.4rem 1rem}
     </div>
   </div>
 
+  <div class="mode-info">
+    <div class="mode-box ph"><b>📱 Telefon Pelajar (QR / Kod)</b><span>Guru tayang kod QR. Setiap pelajar imbas dan <b style="display:inline;font-size:inherit;color:var(--ink2);font-family:inherit">jawab sendiri di handphone</b> masing-masing. Markah, kedudukan dan keputusan dikira automatik. Tersedia untuk game bertanda <b style="display:inline;font-size:inherit;color:var(--green);font-family:inherit">📱 Telefon</b>.</span></div>
+    <div class="mode-box fr"><b>📽 Depan Kelas</b><span>Game ditayang pada <b style="display:inline;font-size:inherit;color:var(--ink2);font-family:inherit">satu skrin di hadapan kelas</b>. Semua murid menjawab bersama-sama secara lisan atau berpasukan, dan guru menekan jawapan. Tersedia untuk <b style="display:inline;font-size:inherit;color:var(--yellow);font-family:inherit">semua game</b>.</span></div>
+  </div>
   <div style="font-family:'Fredoka One',cursive;font-size:22px;color:var(--ink);margin-bottom:.85rem;padding:0 .25rem">Pilih Jenis Game 🎲</div>
   <div class="game-types" id="gameTypesGrid"></div>
 </div>
@@ -495,6 +511,7 @@ body.big .opt-btn{font-size:22px;padding:1.4rem 1rem}
           <option value="wordbomb">💬 Word Bomb</option>
           <option value="hunt">🔍 Cari & Tunjuk</option>
         </select>
+        <div class="mode-hint" id="modeHint"></div>
         <span class="section-lbl">Masa Per Soalan (saat)</span>
         <select class="sel" id="bTimer">
           <option value="10">10 saat (pantas)</option>
@@ -897,6 +914,7 @@ function renderGameTypes(){
       <div class="gtype-name">${g.name}</div>
       <div class="gtype-desc">${g.desc}</div>
       ${g.badge?`<span class="gtype-badge ${g.badge}">${g.badgeTxt}</span>`:''}
+      <div class="gtype-modes">${LIVE_TYPES.includes(g.id)?'<span class="gm ph">📱 Telefon</span>':''}<span class="gm fr">📽 Depan Kelas</span></div>
     </div>`).join('');
 }
 function selectGameType(id){
@@ -1013,7 +1031,13 @@ function loadSampleGame(){
 }
 
 // ══ PREVIEW ══
+function updateModeHint(){
+  const t=document.getElementById('bGameType').value,h=document.getElementById('modeHint');if(!h)return;
+  if(LIVE_TYPES.includes(t)){h.className='mode-hint ph';h.innerHTML='📱 Boleh dimainkan pelajar di <b>telefon (QR / kod)</b> &nbsp;·&nbsp; 📽 dan juga di <b>depan kelas</b> (jawab bersama-sama)'}
+  else{h.className='mode-hint fr';h.innerHTML='📽 Hanya untuk <b>depan kelas</b> — tayang pada satu skrin dan murid jawab bersama-sama. (Tiada mod telefon untuk jenis ini.)'}
+}
 function updatePreview(){
+  updateModeHint();
   const qs=window._editQuestions||tempQs;
   const q=qs[0];
   const name=document.getElementById('bGameName').value||'Nama Game';
